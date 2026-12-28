@@ -1,0 +1,208 @@
+{
+  "lastUpdated": "2026-12-28",
+  "sourceUrl": "https://fccpc.gov.ng/registration-of-digital-money-lenders/",
+  "sourceName": "Federal Competition & Consumer Protection Commission (FCCPC) — Official DML Register",
+  "disclaimer": "Starter offline snapshot of 20 notable lenders for quick verification. Always confirm newly downloaded apps on the live FCCPC portal before sharing personal data or borrowing.",
+  "lenders": [
+    {
+      "id": "quickcheck",
+      "appName": "QuickCheck",
+      "companyName": "QuickCheck Nigeria Limited",
+      "status": "approved",
+      "category": "FCCPC Full Approval",
+      "summary": "Registered digital money lender approved to operate in Nigeria under FCCPC guidelines.",
+      "notes": "No contact-list debt shaming permitted. Verify you are installing the official app from Google Play.",
+      "aliases": ["Quick Check", "QuickCheck Loan"]
+    },
+    {
+      "id": "palmcredit",
+      "appName": "Palmcredit",
+      "companyName": "Newedge Finance Limited",
+      "status": "approved",
+      "category": "FCCPC Full Approval",
+      "summary": "Approved digital lending app operated by Newedge Finance Limited.",
+      "notes": "Newedge Finance Limited also operates Newcredit. Always review total repayment fees before accepting a loan.",
+      "aliases": ["Palm Credit", "Newcredit"]
+    },
+    {
+      "id": "branch",
+      "appName": "Branch",
+      "companyName": "Branch International Financial Services Limited",
+      "status": "approved",
+      "category": "FCCPC Full Approval",
+      "summary": "Licensed digital lending platform offering personal loans and wallet services.",
+      "notes": "Check interest rates and repayment dates in-app before confirming any disbursement.",
+      "aliases": ["Branch Loan", "Branch International"]
+    },
+    {
+      "id": "aella-credit",
+      "appName": "Aella Credit",
+      "companyName": "Aella Financial Solutions Limited",
+      "status": "approved",
+      "category": "FCCPC Full Approval",
+      "summary": "Registered consumer credit and employee lending app listed with full FCCPC approval.",
+      "notes": "Operates under the Aella brand for personal loans, payments, and salary-backed credit.",
+      "aliases": ["Aella", "Aella App"]
+    },
+    {
+      "id": "creditclan",
+      "appName": "CreditClan",
+      "companyName": "CreditClan Tech Limited",
+      "status": "approved",
+      "category": "FCCPC Full Approval",
+      "summary": "Listed on the FCCPC register under CreditClan Tech Limited (also branded as Clan App).",
+      "notes": "Focuses on consumer credit, merchant finance, and installment payments.",
+      "aliases": ["Clan", "Clan App", "Credit Clan"]
+    },
+    {
+      "id": "letsgo",
+      "appName": "LetsGo App",
+      "companyName": "Letshego Microfinance Bank Limited",
+      "status": "approved",
+      "category": "FCCPC Full Approval",
+      "summary": "Listed on the official FCCPC approval list under Letshego Digital Apps.",
+      "notes": "Backed by a microfinance bank; verify developer name matches Letshego Digital Apps on the store.",
+      "aliases": ["LetsGo", "Letshego"]
+    },
+    {
+      "id": "fairmoney",
+      "appName": "FairMoney",
+      "companyName": "FairMoney Microfinance Bank Limited",
+      "status": "cbn_mfb",
+      "category": "CBN-Licensed MFB",
+      "summary": "Operates as a Central Bank of Nigeria (CBN) licensed microfinance bank with NDIC-insured deposits.",
+      "notes": "Regulated by CBN and subject to FCCPC DEON consumer-protection rules on recovery and data privacy.",
+      "aliases": ["Fair Money", "FairMoney Loan", "FairMoney MFB"]
+    },
+    {
+      "id": "carbon",
+      "appName": "Carbon",
+      "companyName": "Carbon Microfinance Bank Limited",
+      "status": "cbn_mfb",
+      "category": "CBN-Licensed MFB",
+      "summary": "CBN-licensed microfinance bank offering personal loans, digital banking, and credit reports.",
+      "notes": "Formerly known as Paylater. Confirm you only download the official Carbon app.",
+      "aliases": ["Paylater", "Carbon MFB", "Carbon Loan"]
+    },
+    {
+      "id": "renmoney",
+      "appName": "Renmoney",
+      "companyName": "Renmoney Microfinance Bank Limited",
+      "status": "cbn_mfb",
+      "category": "CBN-Licensed MFB",
+      "summary": "CBN-licensed microfinance bank providing personal and small-business loans.",
+      "notes": "Typically offers longer repayment tenors with documented income verification.",
+      "aliases": ["Ren Money", "Renmoney MFB"]
+    },
+    {
+      "id": "kuda",
+      "appName": "Kuda",
+      "companyName": "Kuda Microfinance Bank Limited",
+      "status": "cbn_mfb",
+      "category": "CBN-Licensed MFB",
+      "summary": "CBN-licensed digital microfinance bank offering account-based overdrafts and banking.",
+      "notes": "Overdrafts are linked directly to your verified Kuda account without needing contact-list access.",
+      "aliases": ["Kuda Bank", "Kuda Overdraft", "Kuda MFB"]
+    },
+    {
+      "id": "easemoni",
+      "appName": "EaseMoni",
+      "companyName": "Blue Ridge Microfinance Bank Limited",
+      "status": "cbn_mfb",
+      "category": "CBN-Licensed MFB",
+      "summary": "Digital lending service operated under CBN-licensed Blue Ridge Microfinance Bank Limited.",
+      "notes": "Keep copies of loan offers and repayment receipts; report any aggressive recovery calls to FCCPC.",
+      "aliases": ["Ease Moni", "OKash", "Blue Ridge MFB"]
+    },
+    {
+      "id": "edike-app",
+      "appName": "Edike App",
+      "companyName": "Edike (Conditional FCCPC Listing)",
+      "status": "conditional",
+      "category": "Conditional Approval",
+      "summary": "Previously granted conditional FCCPC approval pending full ongoing regulatory compliance.",
+      "notes": "Proceed carefully: check the live FCCPC register to confirm current DEON approval status before borrowing.",
+      "aliases": ["Edike", "Edike Loan"]
+    },
+    {
+      "id": "nodcredit",
+      "appName": "Nodcredit",
+      "companyName": "Nodens Nigeria Limited",
+      "status": "conditional",
+      "category": "Conditional Approval",
+      "summary": "Listed under conditional approval on the FCCPC interim digital lending register.",
+      "notes": "Conditional status means final compliance review may still be pending. Review app permissions closely.",
+      "aliases": ["Nod Credit", "Nodens"]
+    },
+    {
+      "id": "soko-loan",
+      "appName": "Soko Loan",
+      "companyName": "Soko Loan Limited",
+      "status": "conditional",
+      "category": "Conditional Approval",
+      "summary": "Listed under conditional approval on earlier FCCPC digital lending status updates.",
+      "notes": "Confirm full DEON compliance on fccpc.gov.ng and decline any request for contacts, call logs, or gallery access.",
+      "aliases": ["Sokoloan", "Soko", "Go Cash"]
+    },
+    {
+      "id": "zippy-app",
+      "appName": "Zippy App",
+      "companyName": "Zippy Capital Limited",
+      "status": "conditional",
+      "category": "Conditional Approval",
+      "summary": "Appears under FCCPC's conditional approval category for digital money lenders.",
+      "notes": "Read the full fee schedule and verify active registration status before sharing ID or bank details.",
+      "aliases": ["Zippy", "Zippy Capital", "Zippy Loan"]
+    },
+    {
+      "id": "cashlawn-app",
+      "appName": "Cashlawn App",
+      "companyName": "Unknown / Delisted Operator",
+      "status": "watchlist",
+      "category": "FCCPC Watchlist / Delisted",
+      "summary": "Ordered withdrawn/delisted from Google Play by the FCCPC during enforcement against illegal lenders.",
+      "notes": "Do not install, especially via APK files. Report any calls or messages from this app immediately.",
+      "aliases": ["Cashlawn", "Cash Lawn"]
+    },
+    {
+      "id": "easynaira-app",
+      "appName": "EasyNaira App",
+      "companyName": "Unknown / Delisted Operator",
+      "status": "watchlist",
+      "category": "FCCPC Watchlist / Delisted",
+      "summary": "Flagged and ordered removed from app stores for violating FCCPC digital lending directives.",
+      "notes": "Avoid sharing your BVN, phone contacts, or photos. Report harassment to the FCCPC Task Force.",
+      "aliases": ["Easynaira", "Easy Naira"]
+    },
+    {
+      "id": "hen-credit-loan",
+      "appName": "Hen Credit Loan",
+      "companyName": "Unknown / Delisted Operator",
+      "status": "watchlist",
+      "category": "FCCPC Watchlist / Delisted",
+      "summary": "Listed in FCCPC takedown orders targeting unapproved and abusive digital loan apps.",
+      "notes": "Do not install or repay through unverified personal accounts. Document threats and file a complaint.",
+      "aliases": ["Hen Credit", "HenCredit"]
+    },
+    {
+      "id": "joy-cash-loan",
+      "appName": "Joy Cash-Loan",
+      "companyName": "Unknown / Delisted Operator",
+      "status": "watchlist",
+      "category": "FCCPC Watchlist / Delisted",
+      "summary": "Named in FCCPC enforcement directives ordering withdrawal from Google Play (Joy Cash-Loan Up to 1,000,000).",
+      "notes": "High risk of contact-list harvesting and defamatory recovery tactics. Avoid completely.",
+      "aliases": ["Joy Cash", "Joy Cash Loan", "JoyCash"]
+    },
+    {
+      "id": "getloan",
+      "appName": "Getloan",
+      "companyName": "Unknown / Delisted Operator",
+      "status": "watchlist",
+      "category": "FCCPC Watchlist / Delisted",
+      "summary": "Subject to FCCPC removal orders for operating outside approved digital lending guidelines.",
+      "notes": "Never sideload APK links sent over WhatsApp or SMS claiming to be Getloan.",
+      "aliases": ["Get Loan", "GetLoan App"]
+    }
+  ]
+}
