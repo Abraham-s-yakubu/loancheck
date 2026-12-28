@@ -1,11 +1,15 @@
 import { useMemo, useState } from 'react'
 import {
   Check,
+  Clock,
   Copy,
-  Info,
   Mail,
+  MessageSquareWarning,
   Paperclip,
+  PhoneCall,
+  Receipt,
   RotateCcw,
+  Store,
 } from 'lucide-react'
 
 const FCCPC_EMAIL = 'lenderstaskforce@fccpc.gov.ng'
@@ -22,22 +26,26 @@ const EVIDENCE_ITEMS = [
   {
     id: 'screenshots',
     label: 'Screenshots of harassing messages',
-    hint: 'Include sender number, date, and full message text.',
+    hint: 'Include sender number, date, and full text.',
+    Icon: MessageSquareWarning,
   },
   {
     id: 'callers',
     label: 'Caller phone numbers',
-    hint: 'List numbers used for threatening calls or WhatsApp texts.',
+    hint: 'Numbers used for threatening calls or WhatsApp texts.',
+    Icon: PhoneCall,
   },
   {
     id: 'proof',
     label: 'Proof of loan / repayment',
-    hint: 'Bank transfer receipt, debit alert, or in-app loan summary.',
+    hint: 'Transfer receipt, debit alert, or loan summary.',
+    Icon: Receipt,
   },
   {
     id: 'store',
     label: 'Screenshot of app on Play Store',
-    hint: 'Shows the app logo, exact name, and developer listed.',
+    hint: 'Shows the app icon, exact name, and developer.',
+    Icon: Store,
   },
 ]
 
@@ -48,6 +56,7 @@ export default function ComplaintBuilder({
   setAppName,
   companyName,
   setCompanyName,
+  onNotify,
 }) {
   const [selectedViolations, setSelectedViolations] = useState([
     'Contact List Harassment',
@@ -83,7 +92,19 @@ export default function ComplaintBuilder({
     setPhoneNumber('')
     setCheckedEvidence([])
     setCopied(false)
+    onNotify?.('Complaint form cleared')
   }
+
+  const readiness = useMemo(() => {
+    const checks = [
+      { label: 'App Name', done: appName.trim().length > 0 },
+      { label: 'Violation', done: selectedViolations.length > 0 },
+      { label: 'Full Name', done: fullName.trim().length > 0 },
+      { label: 'Phone', done: phoneNumber.trim().length > 0 },
+    ]
+    const completed = checks.filter((c) => c.done).length
+    return { checks, completed, total: checks.length }
+  }, [appName, fullName, phoneNumber, selectedViolations])
 
   const emailDraft = useMemo(() => {
     const cleanApp = appName.trim() || '[App Name]'
@@ -106,7 +127,6 @@ export default function ComplaintBuilder({
       '[Briefly describe what happened, including any harassing messages sent to you or your contacts, unexpected fees, or threats.]'
 
     const subject = `Formal Complaint Against ${cleanApp} — Digital Lending Violation`
-
     const companyLine = cleanCompany ? `\nCompany / Developer Name: ${cleanCompany}` : ''
     const attachedLines =
       checkedEvidence.length > 0
@@ -183,306 +203,374 @@ Phone Number: ${cleanPhone}`
       document.body.removeChild(textarea)
     }
     setCopied(true)
+    onNotify?.('Complaint email copied to clipboard')
     window.setTimeout(() => setCopied(false), 2600)
   }
 
+  const evidencePercent = Math.round((checkedEvidence.length / EVIDENCE_ITEMS.length) * 100)
+
   return (
-    <section className="animate-panel space-y-5" aria-labelledby="complaint-heading">
-      <div className="space-y-1.5">
-        <h1 id="complaint-heading" className="text-2xl font-bold text-[#111816] sm:text-[1.75rem]">
-          Report loan app harassment
-        </h1>
-        <p className="text-sm leading-relaxed text-[#4b5a55] sm:text-[0.95rem]">
-          Fill in the details below to generate a ready-to-send formal complaint to the FCCPC Task Force.
-        </p>
+    <section className="animate-view space-y-5" aria-labelledby="complaint-heading">
+      {/* Page Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h1 id="complaint-heading" className="text-[1.6rem] font-bold text-[#0f172a] sm:text-[1.85rem]">
+            Report Harassment
+          </h1>
+          <p className="text-sm text-[#475569]">
+            Generate a formal complaint email addressed directly to the FCCPC Digital Lending Task Force.
+          </p>
+        </div>
+
+        <button
+          id="reset-complaint-btn"
+          type="button"
+          onClick={resetForm}
+          className="focus-ring inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-lg border border-[#e4e7ec] bg-white px-3 py-1.5 text-xs font-semibold text-[#475569] transition-colors hover:bg-[#f8fafc] hover:text-[#0f172a] sm:self-auto"
+        >
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          Clear Form
+        </button>
       </div>
 
-      {/* 48-hour Info Banner */}
-      <div className="flex items-start gap-3 rounded-2xl border border-[#b9ddd0] bg-[#effaf5] px-4 py-3.5 text-sm text-[#143d30]">
-        <Info className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#0b5d44]" aria-hidden="true" />
+      {/* 48-Hour Resolution Banner */}
+      <div className="flex items-start gap-3 rounded-2xl border border-[#cde5db] bg-[#f2fbf7] px-4 py-3.5 text-sm text-[#123d2e]">
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-[#0a6144] ring-1 ring-inset ring-[#cde5db]">
+          <Clock className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+        </span>
         <p className="leading-relaxed">
-          <strong className="font-semibold">Quick tip before sending:</strong> FCCPC guidelines
-          recommend first messaging the lender’s official support email and giving them a{' '}
-          <strong>48-hour resolution window</strong>. If they ignore you, keep harassing you, or
-          operate illegally, send this email with your proof attached.
+          <strong className="font-semibold">Before escalating:</strong> FCCPC guidelines advise
+          messaging the lender’s official support channel first and allowing a{' '}
+          <strong className="font-semibold">48-hour resolution window</strong>. Attach proof if the
+          harassment continues or the lender is unregistered.
         </p>
       </div>
 
-      {/* Form Card */}
-      <form
-        onSubmit={(e) => e.preventDefault()}
-        className="space-y-4 rounded-2xl border border-[#dfe5e2] bg-white p-4 shadow-[0_1px_2px_rgba(17,24,22,0.03)] sm:p-5"
-      >
-        <div className="flex items-center justify-between border-b border-[#edf1ef] pb-3">
-          <h2 className="text-base font-bold text-[#111816]">Complaint Details</h2>
-          <button
-            id="reset-complaint-btn"
-            type="button"
-            onClick={resetForm}
-            className="focus-ring inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#54645f] transition-colors hover:bg-[#f1f5f3] hover:text-[#111816]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Clear Form
-          </button>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="complaint-app-name"
-              className="mb-1.5 block text-xs font-semibold text-[#23312d]"
-            >
-              App Name <span className="text-rose-600">*</span>
-            </label>
-            <input
-              id="complaint-app-name"
-              type="text"
-              value={appName}
-              onChange={(e) => setAppName(e.target.value)}
-              placeholder="e.g., Cashlawn App"
-              className="focus-ring w-full rounded-xl border border-[#cfd8d4] bg-[#f8faf9] px-3.5 py-2.5 text-sm text-[#111816] placeholder:text-[#7c8a85] transition-colors focus:border-[#0b5d44] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="complaint-company-name"
-              className="mb-1.5 block text-xs font-semibold text-[#23312d]"
-            >
-              Company / Developer Name <span className="font-normal text-[#6a7974]">(Optional)</span>
-            </label>
-            <input
-              id="complaint-company-name"
-              type="text"
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              placeholder="Listed on Play Store"
-              className="focus-ring w-full rounded-xl border border-[#cfd8d4] bg-[#f8faf9] px-3.5 py-2.5 text-sm text-[#111816] placeholder:text-[#7c8a85] transition-colors focus:border-[#0b5d44] focus:bg-white focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {/* Violations Multi-Select */}
-        <fieldset>
-          <legend className="mb-2 text-xs font-semibold text-[#23312d]">
-            Violation Type <span className="font-normal text-[#6a7974]">(Select all that apply)</span>
-          </legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {VIOLATIONS.map((violation) => {
-              const checked = selectedViolations.includes(violation)
-              const safeId = `violation-${violation.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
-              return (
+      {/* 2-Column Split Composer Workspace */}
+      <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+        {/* Left: Structured Form */}
+        <form
+          onSubmit={(e) => e.preventDefault()}
+          className="divide-y divide-[#edf0f4] overflow-hidden rounded-2xl border border-[#e4e7ec] bg-white lg:col-span-6"
+        >
+          {/* Section 1: Lender Details */}
+          <div className="space-y-4 p-4 sm:p-5">
+            <h2 className="text-xs font-bold tracking-wider uppercase text-[#64748b]">
+              1. Lender Details
+            </h2>
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <div>
                 <label
-                  key={violation}
-                  htmlFor={safeId}
-                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-medium transition-all sm:text-[0.8125rem] ${
-                    checked
-                      ? 'border-[#0b5d44] bg-[#effaf5] text-[#0c3d2d]'
-                      : 'border-[#e0e6e3] bg-[#f9fbfa] text-[#35443f] hover:border-[#c3cdc8]'
-                  }`}
+                  htmlFor="complaint-app-name"
+                  className="mb-1.5 block text-xs font-semibold text-[#1e293b]"
                 >
-                  <input
-                    id={safeId}
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleViolation(violation)}
-                    className="h-4 w-4 shrink-0 rounded accent-[#0b5d44]"
-                  />
-                  <span>{violation}</span>
+                  App Name <span className="text-rose-600">*</span>
                 </label>
-              )
-            })}
-          </div>
-        </fieldset>
+                <input
+                  id="complaint-app-name"
+                  type="text"
+                  value={appName}
+                  onChange={(e) => setAppName(e.target.value)}
+                  placeholder="e.g., Cashlawn App"
+                  className="focus-ring w-full rounded-xl border border-[#d0d5dd] bg-[#fafbfc] px-3.5 py-2.5 text-sm text-[#0f172a] placeholder:text-[#94a3b8] transition-colors focus:border-[#0a6144] focus:bg-white focus:outline-none"
+                />
+              </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="complaint-date"
-              className="mb-1.5 block text-xs font-semibold text-[#23312d]"
-            >
-              Date of Incident
-            </label>
-            <input
-              id="complaint-date"
-              type="date"
-              value={incidentDate}
-              onChange={(e) => setIncidentDate(e.target.value)}
-              className="focus-ring w-full rounded-xl border border-[#cfd8d4] bg-[#f8faf9] px-3.5 py-2.5 text-sm text-[#111816] transition-colors focus:border-[#0b5d44] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="complaint-phone"
-              className="mb-1.5 block text-xs font-semibold text-[#23312d]"
-            >
-              Your Phone Number
-            </label>
-            <input
-              id="complaint-phone"
-              type="tel"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              placeholder="e.g., 0803 000 0000"
-              className="focus-ring w-full rounded-xl border border-[#cfd8d4] bg-[#f8faf9] px-3.5 py-2.5 text-sm text-[#111816] placeholder:text-[#7c8a85] transition-colors focus:border-[#0b5d44] focus:bg-white focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor="complaint-full-name"
-            className="mb-1.5 block text-xs font-semibold text-[#23312d]"
-          >
-            Your Full Name
-          </label>
-          <input
-            id="complaint-full-name"
-            type="text"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            placeholder="First and last name"
-            className="focus-ring w-full rounded-xl border border-[#cfd8d4] bg-[#f8faf9] px-3.5 py-2.5 text-sm text-[#111816] placeholder:text-[#7c8a85] transition-colors focus:border-[#0b5d44] focus:bg-white focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="complaint-description"
-            className="mb-1.5 block text-xs font-semibold text-[#23312d]"
-          >
-            Brief Description of What Happened
-          </label>
-          <textarea
-            id="complaint-description"
-            rows={3}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Explain when the harassment started, whether they contacted your family or coworkers, and any threats or hidden fees."
-            className="focus-ring w-full resize-y rounded-xl border border-[#cfd8d4] bg-[#f8faf9] px-3.5 py-2.5 text-sm leading-relaxed text-[#111816] placeholder:text-[#7c8a85] transition-colors focus:border-[#0b5d44] focus:bg-white focus:outline-none"
-          />
-        </div>
-      </form>
-
-      {/* Email Preview & Actions */}
-      <div className="rounded-2xl border border-[#dfe5e2] bg-white p-4 shadow-[0_1px_2px_rgba(17,24,22,0.03)] sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf1ef] pb-3">
-          <div>
-            <h2 className="text-base font-bold text-[#111816]">Email Preview</h2>
-            <p className="text-xs text-[#5b6b66]">
-              Ready to send to <span className="font-semibold text-[#1f2e2a]">{FCCPC_EMAIL}</span>
-            </p>
-          </div>
-          <span className="rounded-full bg-[#f1f5f3] px-2.5 py-1 text-[11px] font-semibold text-[#4b5a55]">
-            Auto-generated
-          </span>
-        </div>
-
-        <div className="mt-3 space-y-2 rounded-xl border border-[#e3e9e6] bg-[#f8faf9] p-3.5 text-xs sm:text-[0.8125rem]">
-          <p className="text-[#4b5a55]">
-            <strong className="text-[#111816]">To:</strong> {FCCPC_EMAIL}
-          </p>
-          <p className="text-[#4b5a55]">
-            <strong className="text-[#111816]">Subject:</strong> {emailDraft.subject}
-          </p>
-          <hr className="border-[#dfe5e2]" />
-          <pre className="whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-[#22302c] sm:text-[0.8125rem]">
-            {emailDraft.body}
-          </pre>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-          <a
-            id="open-email-app-btn"
-            href={mailtoHref}
-            className="focus-ring inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0b5d44] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#094a37]"
-          >
-            <Mail className="h-4 w-4" aria-hidden="true" />
-            Open in Email App
-          </a>
-          <button
-            id="copy-email-btn"
-            type="button"
-            onClick={handleCopy}
-            className={`focus-ring inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-all ${
-              copied
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                : 'border-[#c8d2cd] bg-white text-[#192622] hover:border-[#0b5d44] hover:bg-[#f5f9f7]'
-            }`}
-          >
-            {copied ? (
-              <>
-                <Check className="h-4 w-4" aria-hidden="true" />
-                Copied!
-              </>
-            ) : (
-              <>
-                <Copy className="h-4 w-4" aria-hidden="true" />
-                Copy Email Text
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Evidence Attachment Checklist */}
-      <div className="rounded-2xl border border-[#dfe5e2] bg-white p-4 shadow-[0_1px_2px_rgba(17,24,22,0.03)] sm:p-5">
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#edf1ef]">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#effaf5] text-[#0b5d44]">
-              <Paperclip className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-[#111816] sm:text-[0.95rem]">
-                Evidence Attachment Checklist
-              </h3>
-              <p className="text-xs text-[#5b6b66]">
-                Remember to attach these files before hitting send
-              </p>
-            </div>
-          </div>
-          <span className="tabular-nums rounded-full bg-[#f1f5f3] px-2.5 py-1 text-[11px] font-bold text-[#0b5d44]">
-            {checkedEvidence.length}/{EVIDENCE_ITEMS.length}
-          </span>
-        </div>
-
-        <ul className="mt-3 space-y-2">
-          {EVIDENCE_ITEMS.map((item) => {
-            const done = checkedEvidence.includes(item.id)
-            return (
-              <li key={item.id}>
+              <div>
                 <label
-                  htmlFor={`evidence-${item.id}`}
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-all ${
-                    done
-                      ? 'border-emerald-200 bg-emerald-50/70'
-                      : 'border-[#e4eae7] bg-[#f9fbfa] hover:border-[#c8d2cd]'
-                  }`}
+                  htmlFor="complaint-company-name"
+                  className="mb-1.5 block text-xs font-semibold text-[#1e293b]"
                 >
-                  <input
-                    id={`evidence-${item.id}`}
-                    type="checkbox"
-                    checked={done}
-                    onChange={() => toggleEvidence(item.id)}
-                    className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#0b5d44]"
-                  />
-                  <div>
+                  Company / Developer{' '}
+                  <span className="font-normal text-[#94a3b8]">(Optional)</span>
+                </label>
+                <input
+                  id="complaint-company-name"
+                  type="text"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder="From Play Store listing"
+                  className="focus-ring w-full rounded-xl border border-[#d0d5dd] bg-[#fafbfc] px-3.5 py-2.5 text-sm text-[#0f172a] placeholder:text-[#94a3b8] transition-colors focus:border-[#0a6144] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Section 2: Violation Types */}
+          <fieldset className="space-y-3 p-4 sm:p-5">
+            <legend className="text-xs font-bold tracking-wider uppercase text-[#64748b]">
+              2. Violation Type
+            </legend>
+            <div className="space-y-2">
+              {VIOLATIONS.map((violation) => {
+                const checked = selectedViolations.includes(violation)
+                const safeId = `violation-${violation.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+                return (
+                  <label
+                    key={violation}
+                    htmlFor={safeId}
+                    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[0.84rem] font-medium transition-all ${
+                      checked
+                        ? 'border-[#0a6144]/40 bg-[#f0f9f5] text-[#084d36]'
+                        : 'border-[#e4e7ec] bg-white text-[#334155] hover:border-[#cbd5e1] hover:bg-[#f8fafc]'
+                    }`}
+                  >
+                    <input
+                      id={safeId}
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleViolation(violation)}
+                      className="sr-only"
+                    />
                     <span
-                      className={`block text-sm font-semibold ${
-                        done ? 'text-emerald-900 line-through decoration-emerald-600/60' : 'text-[#111816]'
+                      aria-hidden="true"
+                      className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md border transition-colors ${
+                        checked
+                          ? 'border-[#0a6144] bg-[#0a6144] text-white'
+                          : 'border-[#cbd5e1] bg-white'
                       }`}
                     >
-                      {item.label}
+                      {checked && <Check className="h-3 w-3" strokeWidth={3} />}
                     </span>
-                    <span className="block text-xs text-[#5b6b66]">{item.hint}</span>
-                  </div>
+                    <span>{violation}</span>
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+
+          {/* Section 3: Incident & Your Details */}
+          <div className="space-y-4 p-4 sm:p-5">
+            <h2 className="text-xs font-bold tracking-wider uppercase text-[#64748b]">
+              3. Incident &amp; Your Contact Info
+            </h2>
+
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="complaint-date"
+                  className="mb-1.5 block text-xs font-semibold text-[#1e293b]"
+                >
+                  Date of Incident
                 </label>
-              </li>
-            )
-          })}
-        </ul>
+                <input
+                  id="complaint-date"
+                  type="date"
+                  value={incidentDate}
+                  onChange={(e) => setIncidentDate(e.target.value)}
+                  className="focus-ring w-full rounded-xl border border-[#d0d5dd] bg-[#fafbfc] px-3.5 py-2.5 text-sm text-[#0f172a] transition-colors focus:border-[#0a6144] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="complaint-phone"
+                  className="mb-1.5 block text-xs font-semibold text-[#1e293b]"
+                >
+                  Your Phone Number
+                </label>
+                <input
+                  id="complaint-phone"
+                  type="tel"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="e.g., 0803 000 0000"
+                  className="focus-ring w-full rounded-xl border border-[#d0d5dd] bg-[#fafbfc] px-3.5 py-2.5 text-sm text-[#0f172a] placeholder:text-[#94a3b8] transition-colors focus:border-[#0a6144] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="complaint-full-name"
+                className="mb-1.5 block text-xs font-semibold text-[#1e293b]"
+              >
+                Your Full Name
+              </label>
+              <input
+                id="complaint-full-name"
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="First and last name"
+                className="focus-ring w-full rounded-xl border border-[#d0d5dd] bg-[#fafbfc] px-3.5 py-2.5 text-sm text-[#0f172a] placeholder:text-[#94a3b8] transition-colors focus:border-[#0a6144] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="complaint-description"
+                className="mb-1.5 block text-xs font-semibold text-[#1e293b]"
+              >
+                Brief Description
+              </label>
+              <textarea
+                id="complaint-description"
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe when the harassment began, who was contacted, and any threats or unexpected fees."
+                className="focus-ring w-full resize-y rounded-xl border border-[#d0d5dd] bg-[#fafbfc] px-3.5 py-2.5 text-sm leading-relaxed text-[#0f172a] placeholder:text-[#94a3b8] transition-colors focus:border-[#0a6144] focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+        </form>
+
+        {/* Right: Sticky Email Composer + Evidence Checklist */}
+        <div className="space-y-4 lg:sticky lg:top-8 lg:col-span-6">
+          {/* Email Composer Card */}
+          <div className="overflow-hidden rounded-2xl border border-[#e4e7ec] bg-white">
+            {/* Composer Chrome Header */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf0f4] bg-[#f8fafc] px-4 py-3 sm:px-5">
+              <div className="flex items-center gap-2">
+                <Mail className="h-4 w-4 text-[#0a6144]" aria-hidden="true" />
+                <span className="text-xs font-bold text-[#0f172a]">Complaint Email Preview</span>
+              </div>
+              <span className="tabular-nums text-[11px] font-semibold text-[#64748b]">
+                {readiness.completed}/{readiness.total} fields ready
+              </span>
+            </div>
+
+            {/* Headers (To / Subject) */}
+            <div className="divide-y divide-[#edf0f4] border-b border-[#edf0f4] text-xs">
+              <div className="flex items-center gap-2.5 px-4 py-2.5 sm:px-5">
+                <span className="w-14 shrink-0 font-medium text-[#64748b]">To</span>
+                <span className="inline-flex items-center rounded-md border border-[#e2e8f0] bg-[#f8fafc] px-2 py-0.5 font-medium text-[#0f172a]">
+                  {FCCPC_EMAIL}
+                </span>
+              </div>
+              <div className="flex items-start gap-2.5 px-4 py-2.5 sm:px-5">
+                <span className="w-14 shrink-0 font-medium text-[#64748b]">Subject</span>
+                <span className="font-semibold text-[#0f172a]">{emailDraft.subject}</span>
+              </div>
+            </div>
+
+            {/* Body */}
+            <div className="clean-scroll max-h-[340px] overflow-y-auto px-4 py-4 sm:px-5">
+              <pre className="whitespace-pre-wrap break-words font-sans text-[0.8125rem] leading-relaxed text-[#334155]">
+                {emailDraft.body}
+              </pre>
+            </div>
+
+            {/* Composer Actions */}
+            <div className="border-t border-[#edf0f4] bg-[#fafbfc] p-4 sm:px-5">
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <a
+                  id="open-email-app-btn"
+                  href={mailtoHref}
+                  className="focus-ring inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0a6144] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#084d36]"
+                >
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  Open in Email App
+                </a>
+                <button
+                  id="copy-email-btn"
+                  type="button"
+                  onClick={handleCopy}
+                  className={`focus-ring inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all ${
+                    copied
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                      : 'border-[#d0d5dd] bg-white text-[#0f172a] hover:border-[#94a3b8] hover:bg-[#f8fafc]'
+                  }`}
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                      Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" aria-hidden="true" />
+                      Copy Email Text
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Evidence Attachment Checklist */}
+          <div className="overflow-hidden rounded-2xl border border-[#e4e7ec] bg-white">
+            <div className="border-b border-[#edf0f4] px-4 py-3.5 sm:px-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f4f6f8] text-[#0f172a]">
+                    <Paperclip className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-bold text-[#0f172a]">
+                      Evidence Attachment Checklist
+                    </h3>
+                    <p className="text-xs text-[#64748b]">
+                      Attach these files in your email app before sending
+                    </p>
+                  </div>
+                </div>
+                <span className="tabular-nums rounded-md bg-[#f1f5f9] px-2 py-0.5 text-xs font-bold text-[#0f172a]">
+                  {checkedEvidence.length}/{EVIDENCE_ITEMS.length}
+                </span>
+              </div>
+
+              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#edf0f4]">
+                <div
+                  className="h-full rounded-full bg-[#0a6144] transition-all duration-300 ease-out"
+                  style={{ width: `${evidencePercent}%` }}
+                />
+              </div>
+            </div>
+
+            <ul className="divide-y divide-[#edf0f4]">
+              {EVIDENCE_ITEMS.map((item) => {
+                const done = checkedEvidence.includes(item.id)
+                const ItemIcon = item.Icon
+                return (
+                  <li key={item.id}>
+                    <label
+                      htmlFor={`evidence-${item.id}`}
+                      className={`flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors sm:px-5 ${
+                        done ? 'bg-[#f4fbf7]' : 'hover:bg-[#f8fafc]'
+                      }`}
+                    >
+                      <input
+                        id={`evidence-${item.id}`}
+                        type="checkbox"
+                        checked={done}
+                        onChange={() => toggleEvidence(item.id)}
+                        className="sr-only"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md border transition-colors ${
+                          done
+                            ? 'border-[#0a6144] bg-[#0a6144] text-white'
+                            : 'border-[#cbd5e1] bg-white'
+                        }`}
+                      >
+                        {done && <Check className="h-3 w-3" strokeWidth={3} />}
+                      </span>
+                      <ItemIcon
+                        className={`h-4 w-4 shrink-0 ${done ? 'text-[#0a6144]' : 'text-[#94a3b8]'}`}
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className={`block text-[0.84rem] font-semibold ${
+                            done
+                              ? 'text-[#084d36] line-through decoration-[#0a6144]/50'
+                              : 'text-[#0f172a]'
+                          }`}
+                        >
+                          {item.label}
+                        </span>
+                        <span className="block text-xs text-[#64748b]">{item.hint}</span>
+                      </span>
+                    </label>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
   )

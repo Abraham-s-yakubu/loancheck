@@ -1,4 +1,4 @@
-const CACHE_NAME = 'loancheck-v1'
+const CACHE_NAME = 'loancheck-v2'
 const APP_SHELL = ['/', '/index.html', '/manifest.json', '/favicon.svg']
 
 self.addEventListener('install', (event) => {
@@ -25,7 +25,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
-  // Network-first for HTML navigations, falling back to cached shell when offline
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -39,7 +38,6 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Stale-while-revalidate for same-origin static assets (JS, CSS, JSON, SVG)
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
