@@ -4,7 +4,7 @@ An offline-capable, mobile-first web application that helps borrowers in Nigeria
 
 ## Features
 
-- **Verify App** — Instant client-side fuzzy search (`fuse.js`) across app names, company names, and aliases for 20 starter entries spanning `approved`, `cbn_mfb`, `unconfirmed`, and `watchlist` statuses, with a prominent warning for unlisted apps and a one-tap **Report This App** handoff.
+- **Verify App** — Instant client-side fuzzy search (`fuse.js`) across app names, company names, and aliases for the FCCPC full approval list plus selected other lenders, spanning `approved`, `cbn_mfb`, `unconfirmed`, and `watchlist` statuses, with a prominent warning for unlisted apps and a one-tap **Report This App** handoff.
 - **Permission Check** — Interactive permission auditor covering critical red flags prohibited under FCCPC DEON guidelines (`Contacts List`, `Call Logs`, `Photos & Media Gallery`, `Read SMS Messages`), context-only permissions (`Camera`, `Precise Location`), and normal permissions (`Internet Access`, `Push Notifications`), paired with a live risk verdict and Android/iOS revocation instructions.
 - **Report Harassment** — Guided complaint builder targeting `lenderstaskforce@fccpc.gov.ng` with 48-hour resolution guidance, multi-select violation types, live formatted email preview, `mailto:` launch, one-click clipboard copy, and an interactive Evidence Attachment Checklist.
 - **Offline-First PWA** — No backend or database required. All lender data ships locally in `src/data/lenders.json`, backed by `manifest.json`, a caching service worker (`public/sw.js`), and an offline notice.
@@ -41,6 +41,14 @@ npm run build
 ## Lender data
 
 Checked on 29 December 2026 against the FCCPC page last modified 3 March 2026. Use `unconfirmed` whenever sources conflict or a lender cannot be found.
+
+`src/data/register.json` is generated from the FCCPC full approval PDF. To update it:
+
+```bash
+python3 -I scripts/import-register.py <pdf> src/data/register.json
+```
+
+Then recheck the `sn` numbers in `src/data/lenders.json`, which point at rows in that list.
 
 ## Official Source
 

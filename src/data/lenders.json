@@ -3,7 +3,7 @@
   "registerDate": "2026-03-03",
   "sourceUrl": "https://fccpc.gov.ng/registration-of-digital-money-lenders/",
   "sourceName": "Federal Competition & Consumer Protection Commission (FCCPC) — Official DML Register",
-  "disclaimer": "Offline snapshot of 20 lenders, not the full register. Status can change, so confirm on the live FCCPC portal before sharing personal data or borrowing.",
+  "disclaimer": "Offline copy of the FCCPC full approval list, plus notes on selected apps. Status can change, so confirm on the live FCCPC portal before sharing personal data or borrowing.",
   "lenders": [
     {
       "id": "quickcheck",
@@ -16,6 +16,9 @@
       "aliases": [
         "Quick Check",
         "QuickCheck Loan"
+      ],
+      "sn": [
+        141
       ]
     },
     {
@@ -33,7 +36,7 @@
     {
       "id": "branch",
       "appName": "Branch",
-      "companyName": "Branch International Financial Services Limited",
+      "companyName": "Branch International Financial Limited",
       "status": "approved",
       "category": "FCCPC Full Approval",
       "summary": "Licensed digital lending platform offering personal loans and wallet services.",
@@ -41,6 +44,9 @@
       "aliases": [
         "Branch Loan",
         "Branch International"
+      ],
+      "sn": [
+        29
       ]
     },
     {
@@ -54,6 +60,9 @@
       "aliases": [
         "Aella",
         "Aella App"
+      ],
+      "sn": [
+        105
       ]
     },
     {
@@ -68,6 +77,9 @@
         "Clan",
         "Clan App",
         "Credit Clan"
+      ],
+      "sn": [
+        1
       ]
     },
     {
@@ -81,6 +93,9 @@
       "aliases": [
         "LetsGo",
         "Letshego"
+      ],
+      "sn": [
+        3
       ]
     },
     {
@@ -95,6 +110,9 @@
         "Fair Money",
         "FairMoney Loan",
         "FairMoney MFB"
+      ],
+      "sn": [
+        59
       ]
     },
     {
@@ -109,6 +127,9 @@
         "Paylater",
         "Carbon MFB",
         "Carbon Loan"
+      ],
+      "sn": [
+        132
       ]
     },
     {
@@ -122,6 +143,10 @@
       "aliases": [
         "Ren Money",
         "Renmoney MFB"
+      ],
+      "sn": [
+        63,
+        155
       ]
     },
     {
@@ -130,7 +155,7 @@
       "companyName": "Kuda Microfinance Bank Limited",
       "status": "unconfirmed",
       "category": "Unconfirmed",
-      "summary": "CBN-licensed microfinance bank. We did not find it on the FCCPC digital lending page.",
+      "summary": "CBN-licensed microfinance bank. It is not on the FCCPC full approval list, and we did not find it among the CBN waivers.",
       "notes": "This is not a finding against the lender. Search the company name on the live FCCPC register before borrowing.",
       "aliases": [
         "Kuda Bank",
@@ -163,6 +188,9 @@
       "aliases": [
         "Edike",
         "Edike Loan"
+      ],
+      "sn": [
+        160
       ]
     },
     {
@@ -171,7 +199,7 @@
       "companyName": "Nodens Nigeria Limited",
       "status": "unconfirmed",
       "category": "Unconfirmed",
-      "summary": "The FCCPC page shows a conditional approval, but conditional approvals were withdrawn in January 2026 from lenders that did not finish registering.",
+      "summary": "Not on the FCCPC full approval list. It appears only as a conditional approval, and some conditional approvals were withdrawn in January 2026.",
       "notes": "This is not a finding against the lender. Search the company name on the live FCCPC register before borrowing.",
       "aliases": [
         "Nod Credit",
@@ -184,7 +212,7 @@
       "companyName": "Soko Loan Limited",
       "status": "unconfirmed",
       "category": "Unconfirmed",
-      "summary": "The FCCPC page shows a conditional approval, but conditional approvals were withdrawn in January 2026 from lenders that did not finish registering.",
+      "summary": "Not on the FCCPC full approval list. It appears only as a conditional approval, and some conditional approvals were withdrawn in January 2026.",
       "notes": "This is not a finding against the lender. Search the company name on the live FCCPC register before borrowing.",
       "aliases": [
         "Sokoloan",
@@ -198,7 +226,7 @@
       "companyName": "Zippy Capital Limited",
       "status": "unconfirmed",
       "category": "Unconfirmed",
-      "summary": "The FCCPC page shows a conditional approval, but conditional approvals were withdrawn in January 2026 from lenders that did not finish registering.",
+      "summary": "Not on the FCCPC full approval list. It appears only as a conditional approval, and some conditional approvals were withdrawn in January 2026.",
       "notes": "This is not a finding against the lender. Search the company name on the live FCCPC register before borrowing.",
       "aliases": [
         "Zippy",
@@ -223,13 +251,16 @@
       "id": "easynaira-app",
       "appName": "EasyNaira App",
       "companyName": "BetheOne Lending Nigeria Limited",
-      "status": "unconfirmed",
-      "category": "Unconfirmed",
-      "summary": "Sources conflict: the FCCPC page shows EasyNaira in its approval table (BetheOne Lending) and also on its watchlist.",
-      "notes": "This is not a finding against the lender. Search the company name on the live FCCPC register before borrowing.",
+      "status": "approved",
+      "category": "FCCPC Full Approval",
+      "summary": "Listed in the FCCPC full approval list under BetheOne Lending.",
+      "notes": "EasyNaira was delisted in 2023 and an older watchlist entry remains on the FCCPC page, so confirm the developer name before borrowing.",
       "aliases": [
         "Easynaira",
         "Easy Naira"
+      ],
+      "sn": [
+        262
       ]
     },
     {
