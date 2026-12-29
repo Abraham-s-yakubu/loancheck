@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Fuse from 'fuse.js'
 import {
-  AlertTriangle,
   CheckCircle2,
+  CircleHelp,
   ChevronRight,
   ExternalLink,
   Flag,
@@ -19,7 +19,7 @@ import { DANGER, HEADING, META, OUTLINE, PANEL, PRIMARY, TITLE } from './ui'
 const FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'approved', label: 'Approved' },
-  { id: 'conditional', label: 'Conditional' },
+  { id: 'unconfirmed', label: 'Unconfirmed' },
   { id: 'watchlist', label: 'Watchlist' },
 ]
 
@@ -32,18 +32,18 @@ const STATUS_META = {
     Icon: ShieldCheck,
   },
   cbn_mfb: {
-    label: 'CBN MFB',
-    fullLabel: 'CBN-licensed microfinance bank',
+    label: 'CBN licensed',
+    fullLabel: 'CBN-licensed lender',
     tint: 'bg-safe-tint text-safe',
     solid: 'bg-safe',
     Icon: Landmark,
   },
-  conditional: {
-    label: 'Conditional',
-    fullLabel: 'Conditional approval',
+  unconfirmed: {
+    label: 'Unconfirmed',
+    fullLabel: 'Status not confirmed',
     tint: 'bg-warn-tint text-warn',
     solid: 'bg-warn',
-    Icon: AlertTriangle,
+    Icon: CircleHelp,
   },
   watchlist: {
     label: 'Watchlist',
@@ -71,7 +71,7 @@ const formatDate = (isoDate) => {
 }
 
 function LenderDetail({ lender, onReportApp, onClose }) {
-  const meta = STATUS_META[lender.status] ?? STATUS_META.conditional
+  const meta = STATUS_META[lender.status] ?? STATUS_META.unconfirmed
   const StatusIcon = meta.Icon
   const isWatchlist = lender.status === 'watchlist'
   const cleanCompany = lender.companyName.startsWith('Unknown') ? '' : lender.companyName
@@ -82,9 +82,9 @@ function LenderDetail({ lender, onReportApp, onClose }) {
         'Never share your BVN, ID photos, or phone contacts with delisted operators.',
         'Keep screenshots of any calls or messages and report them to the FCCPC Task Force.',
       ]
-    : lender.status === 'conditional'
+    : lender.status === 'unconfirmed'
       ? [
-          'Double-check the live FCCPC portal to confirm current DEON registration status.',
+          'Find the company on the live FCCPC register before you borrow.',
           'Refuse any app permission asking for Contacts, Call Logs, SMS, or Photos.',
           'Save a screenshot of the exact interest rate and repayment date before borrowing.',
         ]
@@ -183,12 +183,12 @@ export default function VerifyApp({ onReportApp }) {
   )
 
   const counts = useMemo(() => {
-    const summary = { all: lenderData.lenders.length, approved: 0, conditional: 0, watchlist: 0 }
+    const summary = { all: lenderData.lenders.length, approved: 0, unconfirmed: 0, watchlist: 0 }
     for (const lender of lenderData.lenders) {
       if (lender.status === 'approved' || lender.status === 'cbn_mfb') {
         summary.approved += 1
-      } else if (lender.status === 'conditional') {
-        summary.conditional += 1
+      } else if (lender.status === 'unconfirmed') {
+        summary.unconfirmed += 1
       } else if (lender.status === 'watchlist') {
         summary.watchlist += 1
       }
@@ -221,7 +221,7 @@ export default function VerifyApp({ onReportApp }) {
           Check a lender before you borrow
         </h1>
         <p className="mt-2 text-sm text-white/85">
-          Search {counts.all} loan apps. List updated {formatDate(lenderData.lastUpdated)}.
+          Search {counts.all} loan apps. Based on the FCCPC page dated {formatDate(lenderData.registerDate)}.
         </p>
         <div className="relative mt-4 max-w-xl">
           <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -254,7 +254,7 @@ export default function VerifyApp({ onReportApp }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-1 rounded-panel border border-line bg-white p-1 lg:max-w-xl" role="group" aria-label="Filter by status">
+      <div className="grid grid-cols-[2fr_3fr_4fr_3fr] gap-1 rounded-panel border border-line bg-white p-1 lg:max-w-xl" role="group" aria-label="Filter by status">
         {FILTERS.map((filter) => {
           const on = activeFilter === filter.id
           return (
@@ -309,7 +309,7 @@ export default function VerifyApp({ onReportApp }) {
       ) : (
         <ul aria-label="Matching lenders" className="grid gap-2.5 md:grid-cols-2">
           {results.map((lender) => {
-            const meta = STATUS_META[lender.status] ?? STATUS_META.conditional
+            const meta = STATUS_META[lender.status] ?? STATUS_META.unconfirmed
             const Icon = meta.Icon
             return (
               <li key={lender.id} className="min-w-0">
