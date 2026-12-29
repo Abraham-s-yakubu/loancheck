@@ -38,6 +38,20 @@ npm run lint
 npm run build
 ```
 
+## Deploy to Cloudflare
+
+[`wrangler.jsonc`](wrangler.jsonc) serves `dist/` as Workers static assets, with the security and caching headers in [`public/_headers`](public/_headers).
+
+**From the dashboard:** Workers & Pages → Create → connect this repo. Build command `npm run build`, deploy command `npx wrangler deploy`. Each push to `main` then redeploys.
+
+**From a computer:**
+
+```bash
+npm run build
+npx wrangler login
+npx wrangler deploy
+```
+
 ## Lender data
 
 Checked on 29 December 2026 against the FCCPC page last modified 3 March 2026. Use `unconfirmed` whenever sources conflict or a lender cannot be found.
