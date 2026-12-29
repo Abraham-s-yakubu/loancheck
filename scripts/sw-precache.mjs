@@ -5,7 +5,8 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const files = readdirSync('dist', { recursive: true, withFileTypes: true })
-  .filter((e) => e.isFile() && e.name !== 'sw.js')
+  // _headers is read by Cloudflare and never served; requesting it would fail the install.
+  .filter((e) => e.isFile() && e.name !== 'sw.js' && e.name !== '_headers')
   .map((e) => join(e.parentPath, e.name))
   .sort()
 
@@ -14,7 +15,8 @@ for (const file of files) hash.update(readFileSync(file))
 
 // Vietnamese and extended-Latin font files are fetched only if ever needed.
 const shell = ['/', ...files.map((f) => f.slice('dist'.length).replaceAll('\\', '/'))].filter(
-  (url) => !url.includes('vietnamese')
+  // Cloudflare redirects /index.html to /, so only '/' is cached.
+  (url) => url !== '/index.html' && !url.includes('vietnamese')
 )
 
 const sw = readFileSync('dist/sw.js', 'utf8')

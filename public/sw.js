@@ -1,6 +1,6 @@
 // scripts/sw-precache.mjs fills these in after each build.
 const CACHE_NAME = 'loancheck-dev'
-const APP_SHELL = ['/', '/index.html', '/manifest.json', '/favicon.svg']
+const APP_SHELL = ['/', '/manifest.json', '/favicon.svg']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -30,11 +30,13 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone()
-          caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy))
+          if (response.ok) {
+            const copy = response.clone()
+            caches.open(CACHE_NAME).then((cache) => cache.put('/', copy))
+          }
           return response
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() => caches.match('/'))
     )
     return
   }
