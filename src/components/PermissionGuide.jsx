@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   AlertTriangle,
   ArrowRight,
+  CheckCircle2,
   Bell,
   Camera,
   ChevronDown,
@@ -12,18 +13,16 @@ import {
   PhoneCall,
   RotateCcw,
   ShieldAlert,
-  ShieldCheck,
   Smartphone,
   Users,
 } from 'lucide-react'
+import { DANGER, HEADING, META, PANEL, TITLE } from './ui'
 
 const PERMISSION_GROUPS = [
   {
     id: 'critical',
-    title: 'Prohibited Red Flags',
+    title: 'Never allow these',
     subtitle: 'Banned under FCCPC DEON Guidelines — never grant these to a loan app.',
-    badge: 'Prohibited',
-    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
     items: [
       {
         id: 'contacts',
@@ -65,10 +64,8 @@ const PERMISSION_GROUPS = [
   },
   {
     id: 'caution',
-    title: 'Caution / Context-Only',
+    title: 'Allow only for a moment',
     subtitle: 'Allow only temporarily for a clear verification step.',
-    badge: 'Context-Only',
-    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
     items: [
       {
         id: 'camera',
@@ -92,10 +89,8 @@ const PERMISSION_GROUPS = [
   },
   {
     id: 'normal',
-    title: 'Standard Permissions',
+    title: 'Normal',
     subtitle: 'Expected by most legitimate financial apps.',
-    badge: 'Normal',
-    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     items: [
       {
         id: 'internet',
@@ -138,56 +133,7 @@ const REVOKE_STEPS = {
 
 const ALL_ITEMS = PERMISSION_GROUPS.flatMap((group) => group.items)
 
-function RiskGauge({ score, level }) {
-  const radius = 58
-  const circumference = Math.PI * radius
-  const dashOffset = circumference - (Math.max(0, Math.min(100, score)) / 100) * circumference
-
-  const strokeColor =
-    level === 'high' ? '#dc2626' : level === 'caution' ? '#d97706' : '#059669'
-  const trackColor = '#e9edf1'
-
-  return (
-    <div className="relative mx-auto flex w-[164px] flex-col items-center">
-      <svg
-        viewBox="0 0 148 86"
-        className="w-full overflow-visible"
-        role="img"
-        aria-label={`Risk score ${score} out of 100`}
-      >
-        <path
-          d="M 16 74 A 58 58 0 0 1 132 74"
-          fill="none"
-          stroke={trackColor}
-          strokeWidth="12"
-          strokeLinecap="round"
-        />
-        <path
-          d="M 16 74 A 58 58 0 0 1 132 74"
-          fill="none"
-          stroke={strokeColor}
-          strokeWidth="12"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={dashOffset}
-          style={{
-            transition: 'stroke-dashoffset 360ms cubic-bezier(0.22, 1, 0.36, 1), stroke 220ms ease',
-          }}
-        />
-      </svg>
-      <div className="-mt-8 text-center">
-        <span className="tabular-nums block font-display text-3xl font-extrabold leading-none text-[#0f172a]">
-          {score}
-        </span>
-        <span className="mt-1 block text-[11px] font-semibold tracking-wider uppercase text-[#64748b]">
-          Risk Score
-        </span>
-      </div>
-    </div>
-  )
-}
-
-export default function PermissionGuide({ onCriticalCountChange, onJumpToReport }) {
+export default function PermissionGuide({ onJumpToReport }) {
   const [selectedIds, setSelectedIds] = useState([])
   const [revokeOpen, setRevokeOpen] = useState(false)
   const [revokePlatform, setRevokePlatform] = useState('android')
@@ -215,14 +161,11 @@ export default function PermissionGuide({ onCriticalCountChange, onJumpToReport 
         caution,
         normal,
         level: 'high',
-        score: Math.min(100, 65 + critical * 8 + caution * 3),
-        title: 'High Risk — Predatory App',
+        title: 'High risk: do not allow',
         description: `${critical} prohibited permission${
           critical > 1 ? 's' : ''
         } selected. Under FCCPC DEON rules, loan apps are barred from demanding this data. Deny access or uninstall immediately.`,
-        badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
         Icon: ShieldAlert,
-        iconClass: 'text-rose-600',
       }
     }
 
@@ -232,13 +175,10 @@ export default function PermissionGuide({ onCriticalCountChange, onJumpToReport 
         caution,
         normal,
         level: 'caution',
-        score: Math.min(58, 30 + caution * 12),
-        title: 'Proceed with Caution',
+        title: 'Proceed with caution',
         description:
-          'Only allow these temporarily during verification, and double-check the lender on the Verify App screen before proceeding.',
-        badgeClass: 'bg-amber-50 text-amber-900 border-amber-200',
+          'Only allow these temporarily during verification, and double-check the lender on the Verify screen before proceeding.',
         Icon: AlertTriangle,
-        iconClass: 'text-amber-600',
       }
     }
 
@@ -247,205 +187,106 @@ export default function PermissionGuide({ onCriticalCountChange, onJumpToReport 
       caution,
       normal,
       level: 'low',
-      score: normal > 0 ? Math.min(16, 6 + normal * 4) : 0,
-      title: 'Low Risk',
+      title: selectedIds.length === 0 ? 'What is the app asking for?' : 'Low risk',
       description:
         selectedIds.length === 0
-          ? 'Switch on every permission a loan app asks for to calculate its privacy risk.'
+          ? 'Switch on each permission the loan app requests.'
           : 'Only standard permissions are enabled. Still confirm the lender holds FCCPC approval.',
-      badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-      Icon: ShieldCheck,
-      iconClass: 'text-emerald-600',
+      Icon: selectedIds.length === 0 ? Smartphone : CheckCircle2,
     }
   }, [selectedIds])
 
-  useEffect(() => {
-    onCriticalCountChange?.(audit.critical)
-  }, [audit.critical, onCriticalCountChange])
-
   const VerdictIcon = audit.Icon
+  const verdictColour =
+    selectedIds.length === 0 ? 'bg-brand' : { high: 'bg-danger', caution: 'bg-warn', low: 'bg-safe' }[audit.level]
 
   return (
-    <section className="animate-view space-y-5" aria-labelledby="permissions-heading">
-      {/* Header */}
-      <div className="space-y-1">
-        <h1 id="permissions-heading" className="text-[1.6rem] font-bold text-[#0f172a] sm:text-[1.85rem]">
-          Permission Check
-        </h1>
-        <p className="text-sm text-[#475569]">
-          Audit what a loan app requests before you tap Allow. Red flags are banned under FCCPC guidelines.
-        </p>
+    <section className="space-y-4" aria-labelledby="permissions-heading">
+      <div>
+        <h1 id="permissions-heading" className={TITLE}>Permission check</h1>
+        <p className="mt-1 text-[15px] text-muted">See what a loan app should never get, before you tap Allow.</p>
       </div>
 
-      {/* Main 2-Column Layout */}
-      <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
-        {/* Right-on-Desktop / Top-on-Mobile Live Risk Meter */}
-        <aside
-          id="risk-meter-card"
-          role="status"
-          aria-live="polite"
-          className="order-1 rounded-2xl border border-[#e4e7ec] bg-white p-5 lg:sticky lg:top-8 lg:order-2 lg:col-span-5"
-        >
-          <div className="flex items-center justify-between pb-3 border-b border-[#edf0f4]">
-            <span className="text-xs font-semibold tracking-wide uppercase text-[#64748b]">
-              Live Risk Meter
-            </span>
+      <div className="grid gap-4 lg:grid-cols-12 lg:items-start">
+        {/* Stays under the header, so the verdict is visible while switching. */}
+        <aside id="risk-meter-card" className="sticky top-[calc(3.75rem+1px+env(safe-area-inset-top))] z-20 -mx-4 bg-page px-4 py-2 sm:-mx-6 sm:px-6 lg:top-24 lg:order-2 lg:col-span-5 lg:m-0 lg:p-0">
+          <div className={`on-brand rounded-panel p-4 text-white lg:p-6 ${verdictColour}`}>
+            <div role="status" aria-live="polite" className="flex items-center gap-3 lg:block">
+              <VerdictIcon className="size-9 shrink-0 lg:mb-3 lg:size-12" strokeWidth={1.75} aria-hidden="true" />
+              <div className="min-w-0">
+                <h2 className="text-lg font-extrabold leading-tight lg:text-2xl">{audit.title}</h2>
+                <p className="text-[13px] font-semibold tabular-nums">
+                  {audit.critical} banned, {audit.caution} caution, {audit.normal} normal
+                </p>
+                <p className="mt-2 hidden text-sm leading-relaxed lg:block">{audit.description}</p>
+              </div>
+            </div>
             {selectedIds.length > 0 && (
-              <button
-                id="reset-permissions-btn"
-                type="button"
-                onClick={() => setSelectedIds([])}
-                className="focus-ring inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#475569] transition-colors hover:bg-[#f1f5f9] hover:text-[#0f172a]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Reset
-              </button>
+              <div className="mt-3 flex gap-2">
+                {audit.level === 'high' && (
+                  <button type="button" onClick={onJumpToReport} className={`${DANGER} flex-1 !border-white !bg-white !text-danger`}>
+                    Report this app
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </button>
+                )}
+                <button
+                  id="reset-permissions-btn"
+                  type="button"
+                  onClick={() => setSelectedIds([])}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-control border border-white/60 px-4 text-sm font-bold"
+                >
+                  <RotateCcw className="size-4" aria-hidden="true" />
+                  Reset
+                </button>
+              </div>
             )}
           </div>
-
-          <div className="pt-5">
-            <RiskGauge score={audit.score} level={audit.level} />
-
-            <div className="mt-4 text-center">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${audit.badgeClass}`}
-              >
-                <VerdictIcon className={`h-3.5 w-3.5 ${audit.iconClass}`} aria-hidden="true" />
-                {audit.title}
-              </span>
-              <p className="mt-2.5 text-sm leading-relaxed text-[#475569]">{audit.description}</p>
-            </div>
-          </div>
-
-          {/* Breakdown Counters */}
-          <div className="mt-5 grid grid-cols-3 divide-x divide-[#edf0f4] overflow-hidden rounded-xl border border-[#edf0f4] bg-[#f8fafc] text-center">
-            <div className="py-2.5">
-              <span className="tabular-nums block text-lg font-bold text-rose-700">
-                {audit.critical}
-              </span>
-              <span className="block text-[11px] font-medium text-[#64748b]">Critical</span>
-            </div>
-            <div className="py-2.5">
-              <span className="tabular-nums block text-lg font-bold text-amber-700">
-                {audit.caution}
-              </span>
-              <span className="block text-[11px] font-medium text-[#64748b]">Caution</span>
-            </div>
-            <div className="py-2.5">
-              <span className="tabular-nums block text-lg font-bold text-emerald-700">
-                {audit.normal}
-              </span>
-              <span className="block text-[11px] font-medium text-[#64748b]">Normal</span>
-            </div>
-          </div>
-
-          {audit.level === 'high' && (
-            <button
-              type="button"
-              onClick={onJumpToReport}
-              className="focus-ring mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-rose-700"
-            >
-              Report This App to FCCPC
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
         </aside>
 
-        {/* Left Column: Inset Grouped Permission Switches */}
-        <div className="order-2 space-y-4 lg:order-1 lg:col-span-7">
-          {PERMISSION_GROUPS.map((group) => (
-            <div
-              key={group.id}
-              className="overflow-hidden rounded-2xl border border-[#e4e7ec] bg-white"
-            >
-              <div className="flex items-start justify-between gap-3 border-b border-[#edf0f4] px-4 py-3.5 sm:px-5">
-                <div className="min-w-0">
-                  <h2 className="text-[0.95rem] font-bold text-[#0f172a]">{group.title}</h2>
-                  <p className="mt-0.5 text-xs text-[#64748b]">{group.subtitle}</p>
-                </div>
-                <span
-                  className={`shrink-0 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold ${group.badgeClass}`}
-                >
-                  {group.badge}
-                </span>
-              </div>
+        <div className="space-y-4 lg:col-span-7">
+          <p className="text-sm leading-relaxed text-muted lg:hidden">{audit.description}</p>
 
-              <div className="divide-y divide-[#edf0f4]">
+          {PERMISSION_GROUPS.map((group) => (
+            <div key={group.id} className={`${PANEL} overflow-hidden`}>
+              <div className="border-b border-line px-4 py-3">
+                <h2 className={HEADING}>{group.title}</h2>
+                <p className={META}>{group.subtitle}</p>
+              </div>
+              <div className="divide-y divide-line">
                 {group.items.map((item) => {
                   const checked = selectedIds.includes(item.id)
                   const ItemIcon = item.Icon
-
-                  const iconTileClass = checked
-                    ? item.severity === 'critical'
-                      ? 'bg-rose-100 text-rose-700'
-                      : item.severity === 'caution'
-                        ? 'bg-amber-100 text-amber-700'
-                        : 'bg-emerald-100 text-emerald-700'
-                    : 'bg-[#f4f6f8] text-[#475569]'
-
-                  const switchTrackClass = checked
-                    ? item.severity === 'critical'
-                      ? 'bg-rose-600'
-                      : item.severity === 'caution'
-                        ? 'bg-amber-500'
-                        : 'bg-[#0a6144]'
-                    : 'bg-[#d0d5dd]'
+                  const tone = {
+                    critical: { tint: 'bg-danger-tint text-danger', track: 'bg-danger' },
+                    caution: { tint: 'bg-warn-tint text-warn', track: 'bg-warn' },
+                    normal: { tint: 'bg-safe-tint text-safe', track: 'bg-safe' },
+                  }[item.severity]
 
                   return (
-                    <div key={item.id} className={checked && item.severity === 'critical' ? 'bg-rose-50/40' : ''}>
+                    <div key={item.id}>
                       <button
                         id={`perm-toggle-${item.id}`}
                         type="button"
                         role="switch"
                         aria-checked={checked}
                         onClick={() => togglePermission(item.id)}
-                        className="focus-ring flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#f8fafc] sm:px-5"
+                        className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left hover:bg-page focus-visible:!-outline-offset-3"
                       >
-                        <span className="flex min-w-0 items-center gap-3.5">
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${iconTileClass}`}
-                            aria-hidden="true"
-                          >
-                            <ItemIcon className="h-[18px] w-[18px]" strokeWidth={1.85} />
-                          </span>
-                          <span className="min-w-0">
-                            <span className="block text-sm font-semibold text-[#0f172a]">
-                              {item.label}
-                            </span>
-                            <span className="block text-xs text-[#64748b]">{item.shortHint}</span>
-                          </span>
+                        <span className={`flex size-10 shrink-0 items-center justify-center rounded-control ${checked ? tone.tint : 'bg-page text-muted'}`} aria-hidden="true">
+                          <ItemIcon className="size-5" />
                         </span>
-
-                        {/* iOS-style Sliding Toggle Switch */}
-                        <span
-                          aria-hidden="true"
-                          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${switchTrackClass}`}
-                        >
-                          <span
-                            className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                              checked ? 'translate-x-5' : 'translate-x-0'
-                            }`}
-                          />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] font-bold">{item.label}</span>
+                          <span className={`block ${META}`}>{item.shortHint}</span>
+                        </span>
+                        <span aria-hidden="true" className={`flex h-7 w-12 shrink-0 rounded-full p-0.5 transition-colors ${checked ? tone.track : 'bg-edge'}`}>
+                          <span className={`size-6 rounded-full bg-white transition-transform ${checked ? 'translate-x-5' : ''}`} />
                         </span>
                       </button>
-
                       {checked && (
-                        <div className="px-4 pb-3.5 sm:px-5 sm:pl-[4.35rem]">
-                          <p
-                            className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${
-                              item.severity === 'critical'
-                                ? 'bg-rose-50 text-rose-950 ring-1 ring-inset ring-rose-200/70'
-                                : item.severity === 'caution'
-                                  ? 'bg-amber-50 text-amber-950 ring-1 ring-inset ring-amber-200/70'
-                                  : 'bg-[#f4f6f8] text-[#334155]'
-                            }`}
-                          >
-                            {item.severity === 'critical' && (
-                              <strong className="font-semibold">Why apps abuse this: </strong>
-                            )}
-                            {item.abuseReason}
-                          </p>
-                        </div>
+                        <p className={`mx-4 mb-3 rounded-control p-3 text-sm leading-relaxed text-ink ${tone.tint.split(' ')[0]}`}>
+                          {item.abuseReason}
+                        </p>
                       )}
                     </div>
                   )
@@ -454,73 +295,46 @@ export default function PermissionGuide({ onCriticalCountChange, onJumpToReport 
             </div>
           ))}
 
-          {/* Collapsible How to Revoke Panel with Platform Tabs */}
-          <div className="overflow-hidden rounded-2xl border border-[#e4e7ec] bg-white">
+          <div className={`${PANEL} overflow-hidden`}>
             <button
               id="revoke-guide-toggle"
               type="button"
               aria-expanded={revokeOpen}
               aria-controls="revoke-guide-panel"
               onClick={() => setRevokeOpen((open) => !open)}
-              className="focus-ring flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-[#f8fafc] sm:px-5"
+              className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left focus-visible:!-outline-offset-3"
             >
-              <span className="flex items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f5] text-[#0a6144]">
-                  <Smartphone className="h-[18px] w-[18px]" strokeWidth={1.85} aria-hidden="true" />
-                </span>
-                <span>
-                  <span className="block text-sm font-bold text-[#0f172a]">
-                    How to Revoke Permissions on Android &amp; iOS
-                  </span>
-                  <span className="block text-xs text-[#64748b]">
-                    Step-by-step instructions to remove access right now
-                  </span>
-                </span>
-              </span>
-              <ChevronDown
-                className={`h-5 w-5 shrink-0 text-[#64748b] transition-transform duration-200 ${
-                  revokeOpen ? 'rotate-180' : ''
-                }`}
-                aria-hidden="true"
-              />
+              <Smartphone className="size-6 shrink-0 text-brand" aria-hidden="true" />
+              <span className="flex-1 text-[15px] font-bold">How to remove permissions on your phone</span>
+              <ChevronDown className={`size-5 shrink-0 text-muted transition-transform ${revokeOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
 
             {revokeOpen && (
-              <div id="revoke-guide-panel" className="border-t border-[#edf0f4] bg-[#f8fafc] p-4 sm:p-5">
-                <div
-                  className="mb-4 inline-flex rounded-xl border border-[#e4e7ec] bg-white p-1"
-                  role="tablist"
-                  aria-label="Phone operating system"
-                >
+              <div id="revoke-guide-panel" className="border-t border-line p-4">
+                <div className="mb-4 grid grid-cols-2 gap-1 rounded-panel border border-line p-1" role="group" aria-label="Phone type">
                   {[
                     { id: 'android', label: 'Android' },
-                    { id: 'ios', label: 'iPhone (iOS)' },
+                    { id: 'ios', label: 'iPhone' },
                   ].map((os) => (
                     <button
                       key={os.id}
                       id={`os-tab-${os.id}`}
                       type="button"
-                      role="tab"
-                      aria-selected={revokePlatform === os.id}
+                      aria-pressed={revokePlatform === os.id}
                       onClick={() => setRevokePlatform(os.id)}
-                      className={`focus-ring cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                        revokePlatform === os.id
-                          ? 'bg-[#0f172a] text-white'
-                          : 'text-[#475569] hover:text-[#0f172a]'
-                      }`}
+                      className={`min-h-11 rounded-control text-sm font-bold ${revokePlatform === os.id ? 'bg-brand text-white' : 'text-muted'}`}
                     >
                       {os.label}
                     </button>
                   ))}
                 </div>
-
-                <ol className="space-y-2.5">
+                <ol className="space-y-3">
                   {REVOKE_STEPS[revokePlatform].map((step, index) => (
-                    <li key={step} className="flex items-start gap-3 text-sm text-[#334155]">
-                      <span className="tabular-nums mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#0f172a] ring-1 ring-[#d8dee6]">
+                    <li key={step} className="flex items-start gap-3 text-sm leading-relaxed">
+                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-tint text-xs font-bold text-brand">
                         {index + 1}
                       </span>
-                      <span className="leading-relaxed">{step}</span>
+                      <span>{step}</span>
                     </li>
                   ))}
                 </ol>
