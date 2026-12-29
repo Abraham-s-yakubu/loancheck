@@ -5,9 +5,17 @@ An offline-capable, mobile-first web application that helps borrowers in Nigeria
 ## Features
 
 - **Verify App** — Instant client-side fuzzy search (`fuse.js`) across app names, company names, and aliases for 20 starter entries spanning `approved`, `cbn_mfb`, `conditional`, and `watchlist` statuses, with a prominent warning for unlisted apps and a one-tap **Report This App** handoff.
-- **Permission Check** — Interactive permission auditor covering critical red flags prohibited under FCCPC DEON guidelines (`Contacts List`, `Call Logs`, `Photos & Media Gallery`, `Read SMS Messages`), context-only permissions (`Camera`, `Precise Location`), and normal permissions (`Internet Access`, `Push Notifications`), paired with a live Risk Meter and Android/iOS revocation instructions.
+- **Permission Check** — Interactive permission auditor covering critical red flags prohibited under FCCPC DEON guidelines (`Contacts List`, `Call Logs`, `Photos & Media Gallery`, `Read SMS Messages`), context-only permissions (`Camera`, `Precise Location`), and normal permissions (`Internet Access`, `Push Notifications`), paired with a live risk verdict and Android/iOS revocation instructions.
 - **Report Harassment** — Guided complaint builder targeting `lenderstaskforce@fccpc.gov.ng` with 48-hour resolution guidance, multi-select violation types, live formatted email preview, `mailto:` launch, one-click clipboard copy, and an interactive Evidence Attachment Checklist.
-- **Offline-First PWA** — No backend or database required. All lender data ships locally in `src/data/lenders.json`, backed by `manifest.json`, a caching service worker (`public/sw.js`), and a live Offline Ready indicator.
+- **Offline-First PWA** — No backend or database required. All lender data ships locally in `src/data/lenders.json`, backed by `manifest.json`, a caching service worker (`public/sw.js`), and an offline notice.
+
+## Design rules
+
+- One flat look: solid colours, hairline borders, no shadows. Colours and corners are set in `src/index.css`; shared classes in `src/components/ui.js`.
+- Blue is the brand. Green, amber and red only mean status.
+- Icons from Lucide, never emojis. Nothing smaller than 12px, main tap targets 44px or more, inputs 16px.
+- Bottom bar on phones, header tabs on large screens. Motion respects `prefers-reduced-motion`.
+- Fonts are self-hosted; the app requests no third-party servers.
 
 ## Tech Stack
 

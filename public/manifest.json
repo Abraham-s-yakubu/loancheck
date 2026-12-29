@@ -1,19 +1,33 @@
 {
-  "name": "LoanCheck — Verify Loan Apps & Report Harassment",
+  "name": "LoanCheck \u2014 Verify Loan Apps & Report Harassment",
   "short_name": "LoanCheck",
   "description": "Offline-capable tool to verify Nigerian digital money lenders against the FCCPC register, spot dangerous permissions, and draft formal harassment complaints.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#f5f7f5",
-  "theme_color": "#0b5d44",
+  "background_color": "#f4f5f8",
+  "theme_color": "#23357a",
   "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "/favicon.svg",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/svg+xml"
     }
   ]
 }

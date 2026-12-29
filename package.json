@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/sw-precache.mjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/public-sans": "^6.0.1",
     "fuse.js": "^7.5.0",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
