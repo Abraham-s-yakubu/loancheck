@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { Check, FileWarning, ShieldCheck, SlidersHorizontal, WifiOff } from 'lucide-react'
-import ComplaintBuilder from './components/ComplaintBuilder'
-import PermissionGuide from './components/PermissionGuide'
+import LoadGuard from './components/LoadGuard'
 import VerifyApp from './components/VerifyApp'
+
+// The other two screens are downloaded the first time they are opened.
+const ComplaintBuilder = lazy(() => import('./components/ComplaintBuilder'))
+const PermissionGuide = lazy(() => import('./components/PermissionGuide'))
 
 const SECTIONS = [
   { id: 'verify', label: 'Verify', Icon: ShieldCheck },
@@ -23,6 +26,10 @@ export default function App() {
   const [online, setOnline] = useState(() => navigator.onLine)
   const [toast, setToast] = useState('')
   const toastTimer = useRef(null)
+
+  // Once opened, a screen stays mounted so nothing typed is lost.
+  const [visited, setVisited] = useState(() => new Set([active]))
+  if (!visited.has(active)) setVisited(new Set(visited).add(active))
 
   useEffect(() => {
     const onHash = () => {
@@ -115,16 +122,28 @@ export default function App() {
           <VerifyApp onReportApp={reportApp} />
         </div>
         <div hidden={active !== 'permissions'}>
-          <PermissionGuide onJumpToReport={() => go('report')} />
+          {visited.has('permissions') && (
+            <LoadGuard>
+              <Suspense fallback={null}>
+              <PermissionGuide onJumpToReport={() => go('report')} />
+            </Suspense>
+            </LoadGuard>
+          )}
         </div>
         <div hidden={active !== 'report'}>
-          <ComplaintBuilder
-            appName={appName}
-            setAppName={setAppName}
-            companyName={companyName}
-            setCompanyName={setCompanyName}
-            onNotify={showToast}
-          />
+          {visited.has('report') && (
+            <LoadGuard>
+              <Suspense fallback={null}>
+              <ComplaintBuilder
+                appName={appName}
+                setAppName={setAppName}
+                companyName={companyName}
+                setCompanyName={setCompanyName}
+                onNotify={showToast}
+              />
+            </Suspense>
+            </LoadGuard>
+          )}
         </div>
       </main>
 
@@ -137,8 +156,8 @@ export default function App() {
             {
               name: 'mobile',
               of: (on) =>
-                `flex min-h-16 flex-col items-center justify-center gap-1 border-t-[3px] text-xs font-semibold ${
-                  on ? 'border-brand text-brand' : 'border-transparent text-muted'
+                `flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-semibold [&>svg]:h-8 [&>svg]:w-14 [&>svg]:rounded-full [&>svg]:p-1.5 ${
+                  on ? 'text-brand [&>svg]:bg-brand-tint' : 'text-muted'
                 }`,
             },
             'size-[22px]'

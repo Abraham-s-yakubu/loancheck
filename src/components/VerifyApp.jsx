@@ -1,423 +1,316 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import Fuse from 'fuse.js'
-import {
-  CheckCircle2,
-  CircleHelp,
-  ChevronRight,
-  ExternalLink,
-  Flag,
-  Landmark,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  ShieldX,
-  X,
-} from 'lucide-react'
-import lenderData from '../data/lenders.json'
-import register from '../data/register.json'
-import { DANGER, HEADING, META, OUTLINE, PANEL, PRIMARY, TITLE } from './ui'
-
-const FILTERS = [
-  { id: 'all', label: 'All' },
-  { id: 'approved', label: 'Approved' },
-  { id: 'unconfirmed', label: 'Unconfirmed' },
-  { id: 'watchlist', label: 'Watchlist' },
-]
-
-const STATUS_META = {
-  approved: {
-    label: 'Approved',
-    fullLabel: 'FCCPC full approval',
-    tint: 'bg-safe-tint text-safe',
-    solid: 'bg-safe',
-    Icon: ShieldCheck,
-  },
-  cbn_mfb: {
-    label: 'CBN licensed',
-    fullLabel: 'CBN-licensed lender',
-    tint: 'bg-safe-tint text-safe',
-    solid: 'bg-safe',
-    Icon: Landmark,
-  },
-  unconfirmed: {
-    label: 'Unconfirmed',
-    fullLabel: 'Status not confirmed',
-    tint: 'bg-warn-tint text-warn',
-    solid: 'bg-warn',
-    Icon: CircleHelp,
-  },
-  watchlist: {
-    label: 'Watchlist',
-    fullLabel: 'Watchlist or delisted',
-    tint: 'bg-danger-tint text-danger',
-    solid: 'bg-danger',
-    Icon: ShieldX,
-  },
-}
-
-// Hand-written entries first, then everyone else on the full approval list.
-const covered = new Set(lenderData.lenders.flatMap((l) => l.sn ?? []))
-const LENDERS = [
-  ...lenderData.lenders,
-  ...register
-    .filter((r) => !covered.has(r.sn))
-    .map((r) => ({
-      id: `fccpc-${r.sn}`,
-      fromList: true,
-      appName: r.apps.join(', ') || r.company,
-      companyName: r.company,
-      status: 'approved',
-      aliases: r.apps,
-      summary: `Number ${r.sn} on the FCCPC full approval list.`,
-      notes: 'Check that the developer name in your app store matches this company.',
-    })),
-]
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { ArrowLeft, ChevronRight, ExternalLink, Flag, List, Search, ShieldAlert, X } from 'lucide-react'
+import { findByName, flagged, lenderData, plain, useLenders } from '../lenders'
+import LenderDetail from './LenderDetail'
+import LenderList from './LenderList'
+import { STATUS_META } from './status'
+import { HEADING, META, OUTLINE, PANEL, PRIMARY, TITLE } from './ui'
 
 const PAGE = 30
-
-// "Palm Credit App" and "palmcredit" are the same name.
-const plain = (text) => text.toLowerCase().replace(/\bapps?\b/g, '').replace(/[^a-z0-9]/g, '')
-const isExact = (lender, key) =>
-  [lender.appName, lender.companyName, ...lender.aliases].some((n) => plain(n) === key)
-
-const matchesFilter = (lender, filterId) => {
-  if (filterId === 'all') return true
-  if (filterId === 'approved') return lender.status === 'approved' || lender.status === 'cbn_mfb'
-  return lender.status === filterId
+const RESULTS = 8
+const GROUPS = ['approved', 'unconfirmed', 'watchlist']
+const BROWSE_TITLES = {
+  all: 'All lenders',
+  approved: 'Approved lenders',
+  unconfirmed: 'Unconfirmed lenders',
+  watchlist: 'Watchlist',
 }
 
-const formatDate = (isoDate) => {
-  const parsed = new Date(`${isoDate}T00:00:00`)
-  if (Number.isNaN(parsed.getTime())) return isoDate
-  return parsed.toLocaleDateString('en-NG', {
+const formatDate = (isoDate) =>
+  new Date(`${isoDate}T00:00:00`).toLocaleDateString('en-NG', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   })
+
+const letterOf = (lender) => {
+  const first = lender.appName.replace(/^www\./i, '')[0].toUpperCase()
+  return /[A-Z]/.test(first) ? first : '#'
 }
 
-function LenderDetail({ lender, query, onReportApp, onClose }) {
-  const meta = STATUS_META[lender.status] ?? STATUS_META.unconfirmed
-  const StatusIcon = meta.Icon
-  const isWatchlist = lender.status === 'watchlist'
-  // A listed company can run several apps, so report only the one searched for.
-  const reportName = lender.fromList
-    ? (lender.aliases.find((a) => query && plain(a).includes(plain(query))) ??
-      lender.aliases[0] ??
-      lender.companyName)
-    : lender.appName
-  const cleanCompany = lender.companyName.startsWith('Unknown') ? '' : lender.companyName
+// "#browse-approved" and friends, so the phone's Back button leaves the list.
+const subscribe = (notify) => {
+  window.addEventListener('hashchange', notify)
+  return () => window.removeEventListener('hashchange', notify)
+}
+const readBrowse = () => {
+  const group = window.location.hash.match(/^#browse-(\w+)$/)?.[1]
+  return Object.hasOwn(BROWSE_TITLES, group ?? '') ? group : null
+}
 
-  const tips = isWatchlist
-    ? [
-        'Do not install this app, especially via APK links shared on WhatsApp or SMS.',
-        'Never share your BVN, ID photos, or phone contacts with delisted operators.',
-        'Keep screenshots of any calls or messages and report them to the FCCPC Task Force.',
-      ]
-    : lender.status === 'unconfirmed'
-      ? [
-          'Find the company on the live FCCPC register before you borrow.',
-          'Refuse any app permission asking for Contacts, Call Logs, SMS, or Photos.',
-          'Save a screenshot of the exact interest rate and repayment date before borrowing.',
-        ]
-      : [
-          'Verify the developer name on Google Play matches the registered company above.',
-          'Legitimate lenders are barred from contacting your family or coworkers for recovery.',
-          'Read the total repayment schedule and fees before accepting any loan offer.',
-        ]
+function Browse({ group, lenders, onOpen }) {
+  const [letter, setLetter] = useState(null)
+  const [shown, setShown] = useState(PAGE)
+
+  const { letters, byLetter, list } = useMemo(() => {
+    const inGroup = lenders
+      .filter((l) => group === 'all' || l.group === group)
+      .sort((a, b) => a.appName.localeCompare(b.appName))
+    const map = Map.groupBy
+      ? Map.groupBy(inGroup, letterOf)
+      : inGroup.reduce((m, l) => m.set(letterOf(l), [...(m.get(letterOf(l)) ?? []), l]), new Map())
+    return { list: inGroup, byLetter: map, letters: [...map.keys()].sort() }
+  }, [group, lenders])
+
+  // Short groups are shown whole; long ones one letter at a time.
+  const long = list.length > PAGE
+  const active = byLetter.has(letter) ? letter : letters[0]
+  const visible = long ? byLetter.get(active) : list
 
   return (
-    <>
-      <div className={`on-brand px-5 pt-4 pb-5 text-white ${meta.solid}`}>
-        <div className="flex items-start justify-between gap-3">
-          <StatusIcon className="size-11" strokeWidth={1.75} aria-hidden="true" />
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex size-11 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
-          >
-            <X className="size-5" aria-hidden="true" />
-          </button>
-        </div>
-        <p className="mt-2 text-sm font-semibold">{meta.fullLabel}</p>
-        <h2 className="text-2xl font-extrabold tracking-tight break-words">{lender.appName}</h2>
-        <p className="text-sm">{lender.companyName}</p>
-      </div>
+    <div className="space-y-3">
+      <a href="#verify" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-brand">
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Search
+      </a>
+      <h1 className={TITLE}>{BROWSE_TITLES[group]}</h1>
 
-      <div className="space-y-5 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-        <div className="space-y-2 text-[15px] leading-relaxed">
-          <p>{lender.summary}</p>
-          <p className="text-muted">{lender.notes}</p>
-          {lender.aliases?.length > 0 && !lender.fromList && (
-            <p className={META}>Also searched as {lender.aliases.join(', ')}</p>
-          )}
-        </div>
-
-        <div className="border-t border-line pt-4">
-          <h3 className={HEADING}>Before you borrow</h3>
-          <ul className="mt-3 space-y-3">
-            {tips.map((tip) => (
-              <li key={tip} className="flex items-start gap-3 text-sm leading-relaxed">
-                {isWatchlist ? (
-                  <ShieldAlert className="mt-0.5 size-[18px] shrink-0 text-danger" aria-hidden="true" />
-                ) : (
-                  <CheckCircle2 className="mt-0.5 size-[18px] shrink-0 text-brand" aria-hidden="true" />
-                )}
-                <span>{tip}</span>
-              </li>
+      {long && (
+        <div className="sticky top-[calc(3.75rem+1px+env(safe-area-inset-top))] z-20 -mx-4 overflow-x-auto bg-page px-4 py-2 sm:-mx-6 sm:px-6">
+          <div className="flex w-max gap-1.5 lg:w-auto lg:flex-wrap" role="group" aria-label="First letter">
+            {letters.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={value === active}
+                onClick={() => {
+                  setLetter(value)
+                  setShown(PAGE)
+                  window.scrollTo(0, 0)
+                }}
+                className={`size-11 rounded-full border text-sm font-bold ${
+                  value === active ? 'border-brand bg-brand text-white' : 'border-line bg-white'
+                }`}
+              >
+                {value}
+              </button>
             ))}
-          </ul>
+          </div>
         </div>
+      )}
 
-        <div className="grid gap-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              onClose()
-              onReportApp(reportName, cleanCompany)
-            }}
-            className={isWatchlist ? DANGER : OUTLINE}
-          >
-            <Flag className="size-4" aria-hidden="true" />
-            Report this app
-          </button>
-          <a href={lenderData.sourceUrl} target="_blank" rel="noopener noreferrer" className={OUTLINE}>
-            Check the FCCPC portal
-            <ExternalLink className="size-4" aria-hidden="true" />
-          </a>
-        </div>
-      </div>
-    </>
+      <LenderList label={BROWSE_TITLES[group]} lenders={visible.slice(0, shown)} onOpen={onOpen} />
+      {visible.length > shown && (
+        <button type="button" onClick={() => setShown(shown + PAGE)} className={`${OUTLINE} w-full`}>
+          Show more ({visible.length - shown} left)
+        </button>
+      )}
+    </div>
   )
 }
 
 export default function VerifyApp({ onReportApp }) {
+  const { lenders, failed } = useLenders()
+  const browse = useSyncExternalStore(subscribe, readBrowse)
   const [query, setQuery] = useState('')
-  const [activeFilter, setActiveFilter] = useState('all')
-  const [openId, setOpenId] = useState(null)
+  const [shown, setShown] = useState(RESULTS)
+  const [open, setOpen] = useState(null)
+  const [fuzzy, setFuzzy] = useState(null)
   const dialogRef = useRef(null)
-  const [shown, setShown] = useState(PAGE)
-  const searchInputRef = useRef(null)
+  const inputRef = useRef(null)
 
-  const fuse = useMemo(
-    () =>
-      new Fuse(LENDERS, {
-        keys: [
-          { name: 'appName', weight: 0.5 },
-          { name: 'companyName', weight: 0.35 },
-          { name: 'aliases', weight: 0.15 },
-        ],
+  // The box updates at once; the list catches up when the phone is free.
+  const deferred = useDeferredValue(query.trim())
+  const key = plain(deferred)
+
+  const matches = useMemo(() => (lenders && key ? findByName(lenders, key) : []), [lenders, key])
+  const noMatch = Boolean(lenders && key && matches.length === 0)
+
+  // Typo tolerance is only fetched when no name matches.
+  useEffect(() => {
+    if (!noMatch || fuzzy) return
+    import('fuse.js').then(({ default: Fuse }) => {
+      const index = new Fuse(lenders, {
+        keys: ['appName', 'companyName', 'aliases'],
         threshold: 0.25,
         ignoreLocation: true,
         minMatchCharLength: 2,
-      }),
-    []
-  )
+      })
+      setFuzzy(() => (text) => index.search(text, { limit: RESULTS }).map((r) => r.item))
+    })
+  }, [noMatch, fuzzy, lenders])
+
+  const similar = useMemo(() => (noMatch && fuzzy ? fuzzy(deferred) : []), [noMatch, fuzzy, deferred])
+  const results = noMatch ? similar : matches.map((m) => m.lender)
 
   const counts = useMemo(() => {
-    const summary = { all: LENDERS.length, approved: 0, unconfirmed: 0, watchlist: 0 }
-    for (const lender of LENDERS) {
-      if (lender.status === 'approved' || lender.status === 'cbn_mfb') {
-        summary.approved += 1
-      } else if (lender.status === 'unconfirmed') {
-        summary.unconfirmed += 1
-      } else if (lender.status === 'watchlist') {
-        summary.watchlist += 1
-      }
-    }
+    const summary = { approved: 0, unconfirmed: 0, watchlist: 0 }
+    for (const lender of lenders ?? []) summary[lender.group] += 1
     return summary
-  }, [])
+  }, [lenders])
 
-  const results = useMemo(() => {
-    const trimmed = query.trim()
-    const baseList = trimmed
-      ? fuse.search(trimmed).map((item) => item.item)
-      : LENDERS
-
-    // Exact names go first, so a look-alike never outranks the real one.
-    const key = plain(trimmed)
-    const ordered = key
-      ? [...baseList].sort((a, b) => isExact(b, key) - isExact(a, key))
-      : baseList
-
-    return ordered.filter((lender) => matchesFilter(lender, activeFilter))
-  }, [activeFilter, fuse, query])
-
-  const openLender = LENDERS.find((l) => l.id === openId)
+  const openLender = useCallback((lender, title) => setOpen({ lender, title }), [])
 
   useEffect(() => {
-    if (openId && !dialogRef.current.open) dialogRef.current.showModal()
-  }, [openId])
+    if (open && !dialogRef.current.open) dialogRef.current.showModal()
+  }, [open])
 
   const close = () => dialogRef.current.close()
-  const trimmed = query.trim()
-  const key = plain(trimmed)
-  const onlySimilar = key && results.length > 0 && !results.some((l) => isExact(l, key))
+
+  const notFound = (
+    <div id="not-found-warning" role="alert" className={`${PANEL} p-5`}>
+      <span className="flex size-12 items-center justify-center rounded-full bg-danger-tint text-danger">
+        <ShieldAlert className="size-6" aria-hidden="true" />
+      </span>
+      <h2 className="mt-3 text-xl font-extrabold break-words">We couldn’t find “{deferred}”</h2>
+      <p className="mt-2 max-w-prose text-[15px] leading-relaxed text-muted">
+        Our offline list may be out of date. Don’t install the app or share your BVN until you find
+        it on the official FCCPC register.
+      </p>
+      <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+        <a href={lenderData.sourceUrl} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
+          Check the FCCPC register
+          <ExternalLink className="size-4" aria-hidden="true" />
+        </a>
+        <button id="report-unlisted-btn" type="button" onClick={() => onReportApp(deferred, '')} className={OUTLINE}>
+          <Flag className="size-4" aria-hidden="true" />
+          Report this app
+        </button>
+      </div>
+    </div>
+  )
+
+  const loading = (
+    <p role="status" className={`${PANEL} p-5 text-sm text-muted`}>
+      {failed ? 'The lender list did not load. Connect to the internet and reload the page.' : 'Loading the lender list…'}
+    </p>
+  )
 
   return (
-    <section className="space-y-4" aria-labelledby="verify-heading">
-      <div className="on-brand rounded-panel bg-brand p-5 text-white sm:p-8">
-        <h1 id="verify-heading" className={TITLE}>
-          Check a lender before you borrow
-        </h1>
-        <p className="mt-2 text-sm text-white/85">
-          Search {counts.all} lenders. Based on the FCCPC page dated {formatDate(lenderData.registerDate)}.
-        </p>
-        <div className="relative mt-4 max-w-xl">
-          <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <input
-            ref={searchInputRef}
-            id="lender-search-input"
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value)
-              setShown(PAGE)
-            }}
-            placeholder="Search loan apps"
-            autoComplete="off"
-            spellCheck="false"
-            aria-label="Search lenders by app or company name"
-            className="min-h-14 w-full rounded-control bg-white pr-14 pl-12 text-base font-medium text-ink placeholder:text-muted"
-          />
-          {query && (
-            <button
-              id="clear-search-btn"
-              type="button"
-              onClick={() => {
-                setQuery('')
-                searchInputRef.current.focus()
-              }}
-              aria-label="Clear search"
-              className="absolute top-1/2 right-1.5 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-muted [&:focus-visible]:outline-brand"
-            >
-              <X className="size-5" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-[2fr_3fr_4fr_3fr] gap-1 rounded-panel border border-line bg-white p-1 lg:max-w-xl" role="group" aria-label="Filter by status">
-        {FILTERS.map((filter) => {
-          const on = activeFilter === filter.id
-          return (
-            <button
-              key={filter.id}
-              id={`filter-pill-${filter.id}`}
-              type="button"
-              aria-pressed={on}
-              onClick={() => {
-                setActiveFilter(filter.id)
-                setShown(PAGE)
-              }}
-              className={`flex min-h-13 min-w-0 flex-col items-center justify-center rounded-control ${
-                on ? 'bg-brand text-white' : 'text-ink hover:bg-page'
-              }`}
-            >
-              <span className="text-base font-extrabold tabular-nums">{counts[filter.id]}</span>
-              <span className="text-xs font-semibold">{filter.label}</span>
-            </button>
-          )
-        })}
-      </div>
-
-      {results.length === 0 ? (
-        <div id="not-found-warning" role="alert" className={`${PANEL} p-5 sm:p-6`}>
-          <span className="flex size-12 items-center justify-center rounded-full bg-danger-tint text-danger">
-            <ShieldAlert className="size-6" aria-hidden="true" />
-          </span>
-          <h2 className="mt-3 text-xl font-extrabold break-words">
-            {trimmed ? `We couldn’t find “${trimmed}”` : 'No lenders in this group'}
-          </h2>
-          <p className="mt-2 max-w-prose text-[15px] leading-relaxed text-muted">
-            Our offline list covers only {counts.all} lenders
-            {activeFilter !== 'all' ? ' and a filter is on' : ''}. Don’t install the app or share your
-            BVN until you find it on the official FCCPC register.
-          </p>
-          <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-            <a href={lenderData.sourceUrl} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
-              Check the FCCPC register
-              <ExternalLink className="size-4" aria-hidden="true" />
-            </a>
-            {trimmed && (
-              <button id="report-unlisted-btn" type="button" onClick={() => onReportApp(trimmed, '')} className={OUTLINE}>
-                <Flag className="size-4" aria-hidden="true" />
-                Report this app
-              </button>
-            )}
-            {activeFilter !== 'all' && (
-              <button id="reset-filters-btn" type="button" onClick={() => setActiveFilter('all')} className={OUTLINE}>
-                Show all lenders
-              </button>
-            )}
-          </div>
-        </div>
+    <section className="mx-auto max-w-2xl" aria-label="Verify a lender">
+      {browse ? (
+        lenders ? <Browse key={browse} group={browse} lenders={lenders} onOpen={openLender} /> : loading
       ) : (
-        <>
-          {onlySimilar && (
-            <p role="status" className="rounded-panel bg-warn-tint p-4 text-sm font-semibold text-warn">
-              No exact match for “{trimmed}”. These names are only similar and may be different apps.
-              Compare the company name before you borrow.
+        <div className="space-y-4">
+          {/* While searching, the results get the room. */}
+          <div className={key ? 'sr-only' : 'pt-1'}>
+            <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight lg:text-4xl">
+              Check a lender before you borrow
+            </h1>
+            <p className="mt-1.5 text-[15px] text-muted">
+              Based on the FCCPC page dated {formatDate(lenderData.registerDate)}.
             </p>
-          )}
-          <ul aria-label="Matching lenders" className="grid gap-2.5 md:grid-cols-2">
-          {results.slice(0, shown).map((lender) => {
-            const meta = STATUS_META[lender.status] ?? STATUS_META.unconfirmed
-            const Icon = meta.Icon
-            return (
-              <li key={lender.id} className="min-w-0">
+          </div>
+
+          <div className="sticky top-[calc(3.75rem+1px+env(safe-area-inset-top))] z-20 -mx-4 bg-page px-4 py-2 sm:-mx-6 sm:px-6">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-brand" aria-hidden="true" />
+              <input
+                ref={inputRef}
+                id="lender-search-input"
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value)
+                  setShown(RESULTS)
+                }}
+                placeholder="App or company name"
+                autoComplete="off"
+                spellCheck="false"
+                aria-label="Search lenders by app or company name"
+                className="min-h-14 w-full rounded-full border-2 border-edge bg-white pr-14 pl-12 text-base font-medium placeholder:text-muted focus:border-brand focus-visible:!outline-none"
+              />
+              {query && (
                 <button
-                  id={`lender-row-${lender.id}`}
+                  id="clear-search-btn"
                   type="button"
-                  onClick={() => setOpenId(lender.id)}
-                  aria-haspopup="dialog"
-                  className={`${PANEL} flex min-h-20 w-full items-center gap-3 p-3 text-left hover:border-brand`}
+                  onClick={() => {
+                    setQuery('')
+                    inputRef.current.focus()
+                  }}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-1.5 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-muted"
                 >
-                  <span className={`flex size-12 shrink-0 items-center justify-center rounded-control ${meta.tint}`}>
-                    <Icon className="size-6" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 font-bold break-words">{lender.appName}</span>
-                    <span className={`block truncate ${META}`}>{lender.companyName}</span>
-                    <span className={`mt-1 inline-block rounded px-1.5 text-xs font-bold ${meta.tint}`}>
-                      {meta.label}
-                    </span>
-                  </span>
-                  <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />
+                  <X className="size-5" aria-hidden="true" />
                 </button>
-              </li>
+              )}
+            </div>
+          </div>
+
+          {key ? (
+            !lenders || (noMatch && !fuzzy) ? (
+              loading
+            ) : results.length === 0 ? (
+              notFound
+            ) : (
+              <div className="space-y-3">
+                {noMatch ? (
+                  <p role="status" className="rounded-panel bg-warn-tint p-4 text-sm font-semibold text-warn">
+                    No exact match for “{deferred}”. These names are only similar and may be different
+                    apps. Compare the company name before you borrow.
+                  </p>
+                ) : (
+                  <p role="status" className={META}>
+                    {results.length} {results.length === 1 ? 'match' : 'matches'}
+                    {matches[0].rank > 0 && '. Similar names can be different apps, so check the company.'}
+                  </p>
+                )}
+                <LenderList label="Matching lenders" lenders={results.slice(0, shown)} searchKey={key} onOpen={openLender} />
+                {results.length > shown && (
+                  <button type="button" onClick={() => setShown(shown + PAGE)} className={`${OUTLINE} w-full`}>
+                    Show more ({results.length - shown} left)
+                  </button>
+                )}
+                {noMatch && notFound}
+              </div>
             )
-          })}
-          </ul>
-          {results.length > shown && (
-            <button type="button" onClick={() => setShown(shown + PAGE)} className={`${OUTLINE} w-full`}>
-              Show more ({results.length - shown} left)
-            </button>
+          ) : (
+            <>
+              <nav aria-label="Lenders by status" className="grid grid-cols-3 gap-2.5">
+                {GROUPS.map((group) => {
+                  const meta = STATUS_META[group]
+                  return (
+                    <a
+                      key={group}
+                      id={`group-${group}`}
+                      href={`#browse-${group}`}
+                      className={`${PANEL} flex min-h-24 flex-col items-center justify-center gap-1 px-1 hover:border-brand`}
+                    >
+                      <meta.Icon className={`size-6 ${meta.tint.split(' ')[1]}`} aria-hidden="true" />
+                      <span className="text-xl font-extrabold tabular-nums">{lenders ? counts[group] : '–'}</span>
+                      <span className="text-xs font-semibold text-muted">{meta.label}</span>
+                    </a>
+                  )
+                })}
+              </nav>
+
+              <div className="space-y-2 pt-1">
+                <h2 className={HEADING}>Be careful with these</h2>
+                <LenderList label="Lenders to be careful with" lenders={flagged} onOpen={openLender} />
+              </div>
+
+              <a href="#browse-all" id="browse-all" className={`${PANEL} flex min-h-16 items-center gap-3 px-4 hover:border-brand`}>
+                <List className="size-5 text-brand" aria-hidden="true" />
+                <span className="flex-1 font-bold">Browse all lenders A to Z</span>
+                <ChevronRight className="size-4 text-muted" aria-hidden="true" />
+              </a>
+            </>
           )}
-        </>
+        </div>
       )}
 
-      <p className={`${META} max-w-prose pt-2`}>{lenderData.disclaimer}</p>
-      <a
-        id="fccpc-portal-link"
-        href={lenderData.sourceUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand underline underline-offset-4"
-      >
-        Official FCCPC portal
-        <ExternalLink className="size-4" aria-hidden="true" />
-      </a>
+      <div className="mt-5 space-y-1">
+        <p className={META}>{lenderData.disclaimer}</p>
+        <a
+          id="fccpc-portal-link"
+          href={lenderData.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand underline underline-offset-4"
+        >
+          Official FCCPC portal
+          <ExternalLink className="size-4" aria-hidden="true" />
+        </a>
+      </div>
 
       <dialog
         ref={dialogRef}
         className="sheet"
-        aria-label={openLender ? `${openLender.appName} details` : 'Lender details'}
-        onClose={() => setOpenId(null)}
+        aria-label={open ? `${open.title} details` : 'Lender details'}
+        onClose={() => setOpen(null)}
         onClick={(e) => e.target === e.currentTarget && close()}
       >
-        {openLender && <LenderDetail lender={openLender} query={query.trim()} onReportApp={onReportApp} onClose={close} />}
+        {open && <LenderDetail {...open} onReportApp={onReportApp} onClose={close} />}
       </dialog>
     </section>
   )
